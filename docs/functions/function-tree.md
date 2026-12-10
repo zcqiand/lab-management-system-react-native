@@ -106,11 +106,11 @@
 |---|---|---|---|
 | M03.F01 | 接样管理 | 接样单 CRUD、报告类别关联、流程状态消费面（L-T4 已落地） | 已上线 |
 | M03.F02 | 任务分配 | 接样提交后安排检测人员/计划日期，提交进入数据录入（L-T4 已落地） | 已上线 |
-| M03.F03 | 数据录入 | 样品检测数据录入消费面（L-T4 已落地） | 已上线 |
+| M03.F03 | 数据录入 | 样品检测数据录入消费面（L-T4 已落地） | 已废弃 |
 | M03.F05 | 报告审核 | 报告审核流程消费面（L-T5） | 已上线 |
 | M03.F06 | 报告批准 | 报告批准流程消费面（L-T5） | 已上线 |
-| M03.F07 | 报告发放 | 报告发放流程消费面（L-T5） | 已上线 |
-| M03.F08 | 报告归档 | 报告归档流程消费面（L-T5） | 已上线 |
+| M03.F07 | 报告发放 | 报告发放流程消费面（L-T5） | 已废弃 |
+| M03.F08 | 报告归档 | 报告归档流程消费面（L-T5） | 已废弃 |
 | M03.F09 | 接样单详情 | 接样单查看（接样信息+样品信息+检测数据）消费面（L-T5） | 已上线 |
 
 ### M03.F01 接样管理
@@ -144,19 +144,19 @@
 
 | 子项 ID | 名称 | 类型 | 交付 | 说明 | 状态 |
 |---|---|---|---|---|---|
-| M03.F03.I01 | 样品列表（React Native 消费面） | 接口 | 前端+后端 | `samplesListSamples` 消费 GET /api/samples；receiptId/keyword 过滤 + 回显全量信封。测试锚 `tests/samples.test.ts` | 已上线 |
-| M03.F03.I02 | 样品详情（React Native 消费面） | 接口 | 前端+后端 | `samplesGetSample` 消费 GET /api/samples/{id}；含 ext 扩展字段。测试锚 `tests/samples.test.ts` | 已上线 |
-| M03.F03.I03 | 创建样品（React Native 消费面） | 接口 | 前端+后端 | `samplesCreateSample` 消费 POST /api/samples；receiptId/sampleCode 必填 fail-fast（ADR-0019）。测试锚 `tests/samples.test.ts` | 已上线 |
-| M03.F03.I04 | 更新样品（React Native 消费面） | 接口 | 前端+后端 | `samplesUpdateSample` 消费 PUT /api/samples/{id}；PATCH 语义部分载荷（空载荷禁发）。测试锚 `tests/samples.test.ts` | 已上线 |
-| M03.F03.I05 | 删除样品（React Native 消费面） | 接口 | 前端+后端 | `samplesDeleteSample` 消费 DELETE /api/samples/{id}；204→undefined。测试锚 `tests/samples.test.ts` | 已上线 |
-| M03.F03.I06 | 检测记录列表（React Native 消费面） | 接口 | 前端+后端 | `testRecordsListTestRecords` 消费 GET /api/test-records；sampleId/parameterCode 过滤 + 回显全量信封。测试锚 `tests/test-records.test.ts` | 已上线 |
-| M03.F03.I07 | 检测记录详情（React Native 消费面） | 接口 | 前端+后端 | `testRecordsGetTestRecord` 消费 GET /api/test-records/{id}；含 verdict。测试锚 `tests/test-records.test.ts` | 已上线 |
-| M03.F03.I08 | 创建检测记录（React Native 消费面） | 接口 | 前端+后端 | `testRecordsCreateTestRecord` 消费 POST /api/test-records；sampleId/parameterCode/requirement/result 四必填 fail-fast（ADR-0019）。测试锚 `tests/test-records.test.ts` | 已上线 |
-| M03.F03.I09 | 更新检测记录（React Native 消费面） | 接口 | 前端+后端 | `testRecordsUpdateTestRecord` 消费 PUT /api/test-records/{id}；PATCH 语义部分载荷（空载荷禁发）。测试锚 `tests/test-records.test.ts` | 已上线 |
-| M03.F03.I10 | 删除检测记录（React Native 消费面） | 接口 | 前端+后端 | `testRecordsDeleteTestRecord` 消费 DELETE /api/test-records/{id}；204→undefined。测试锚 `tests/test-records.test.ts` | 已上线 |
-| M03.F03.I11 | 检测记录改判（React Native 消费面） | 接口 | 前端+后端 | `testRecordsSetVerdict` 消费 PATCH /api/test-records/{id}/verdict；verdict 空禁发 fail-fast，200 TestRecord。测试锚 `tests/test-records.test.ts` | 已上线 |
-| M03.F03.I12 | 数据录入-提交（React Native 消费面） | 接口 | 前端+后端 | `receiptsActFlowDataEntry` 消费 POST /api/receipts/data-entry/act；三动作统一，operator 会话注入。测试锚 `tests/test-records.test.ts` | 已上线 |
-| M03.F03.I15 | 数据录入三态过滤器（React Native 消费面） | 按钮 | 仅前端 | `flowStatusForFilter` 三态（当前/下一阶段/全部），re-export 自 receipts。测试锚 `tests/test-records.test.ts` | 开发中 |
+| M03.F03.I01 | 样品列表（React Native 消费面） | 接口 | 前端+后端 | `samplesListSamples` 消费 GET /api/samples；receiptId/keyword 过滤 + 回显全量信封。测试锚 `tests/samples.test.ts` | 已废弃 |
+| M03.F03.I02 | 样品详情（React Native 消费面） | 接口 | 前端+后端 | `samplesGetSample` 消费 GET /api/samples/{id}；含 ext 扩展字段。测试锚 `tests/samples.test.ts` | 已废弃 |
+| M03.F03.I03 | 创建样品（React Native 消费面） | 接口 | 前端+后端 | `samplesCreateSample` 消费 POST /api/samples；receiptId/sampleCode 必填 fail-fast（ADR-0019）。测试锚 `tests/samples.test.ts` | 已废弃 |
+| M03.F03.I04 | 更新样品（React Native 消费面） | 接口 | 前端+后端 | `samplesUpdateSample` 消费 PUT /api/samples/{id}；PATCH 语义部分载荷（空载荷禁发）。测试锚 `tests/samples.test.ts` | 已废弃 |
+| M03.F03.I05 | 删除样品（React Native 消费面） | 接口 | 前端+后端 | `samplesDeleteSample` 消费 DELETE /api/samples/{id}；204→undefined。测试锚 `tests/samples.test.ts` | 已废弃 |
+| M03.F03.I06 | 检测记录列表（React Native 消费面） | 接口 | 前端+后端 | `testRecordsListTestRecords` 消费 GET /api/test-records；sampleId/parameterCode 过滤 + 回显全量信封。测试锚 `tests/test-records.test.ts` | 已废弃 |
+| M03.F03.I07 | 检测记录详情（React Native 消费面） | 接口 | 前端+后端 | `testRecordsGetTestRecord` 消费 GET /api/test-records/{id}；含 verdict。测试锚 `tests/test-records.test.ts` | 已废弃 |
+| M03.F03.I08 | 创建检测记录（React Native 消费面） | 接口 | 前端+后端 | `testRecordsCreateTestRecord` 消费 POST /api/test-records；sampleId/parameterCode/requirement/result 四必填 fail-fast（ADR-0019）。测试锚 `tests/test-records.test.ts` | 已废弃 |
+| M03.F03.I09 | 更新检测记录（React Native 消费面） | 接口 | 前端+后端 | `testRecordsUpdateTestRecord` 消费 PUT /api/test-records/{id}；PATCH 语义部分载荷（空载荷禁发）。测试锚 `tests/test-records.test.ts` | 已废弃 |
+| M03.F03.I10 | 删除检测记录（React Native 消费面） | 接口 | 前端+后端 | `testRecordsDeleteTestRecord` 消费 DELETE /api/test-records/{id}；204→undefined。测试锚 `tests/test-records.test.ts` | 已废弃 |
+| M03.F03.I11 | 检测记录改判（React Native 消费面） | 接口 | 前端+后端 | `testRecordsSetVerdict` 消费 PATCH /api/test-records/{id}/verdict；verdict 空禁发 fail-fast，200 TestRecord。测试锚 `tests/test-records.test.ts` | 已废弃 |
+| M03.F03.I12 | 数据录入-提交（React Native 消费面） | 接口 | 前端+后端 | `receiptsActFlowDataEntry` 消费 POST /api/receipts/data-entry/act；三动作统一，operator 会话注入。测试锚 `tests/test-records.test.ts` | 已废弃 |
+| M03.F03.I15 | 数据录入三态过滤器（React Native 消费面） | 按钮 | 仅前端 | `flowStatusForFilter` 三态（当前/下一阶段/全部），re-export 自 receipts。测试锚 `tests/test-records.test.ts` | 已废弃 |
 
 ### M03.F05 报告审核
 
@@ -184,9 +184,9 @@
 
 | 子项 ID | 名称 | 类型 | 交付 | 说明 | 状态 |
 |---|---|---|---|---|---|
-| M03.F07.I02 | 报告发放-查看详情（React Native 消费面） | 按钮 | 前端+后端 | `receiptsGetReceipt` 消费 GET /api/receipts/{id}（F01.I02 共端点）。测试锚 `tests/report-flow.test.ts` | 开发中 |
-| M03.F07.I04 | 报告发放三态过滤器（React Native 消费面） | 按钮 | 仅前端 | `flowStatusForFilter` 三态（当前/下一阶段/全部），issuance→archived。测试锚 `tests/report-flow.test.ts` | 开发中 |
-| M03.F07.I05 | 报告发放-提交（React Native 消费面） | 接口 | 前端+后端 | `receiptsActFlowIssuance` 消费 POST /api/receipts/issuance/act；三动作统一，operator 会话注入。测试锚 `tests/report-flow.test.ts` | 已上线 |
+| M03.F07.I02 | 报告发放-查看详情（React Native 消费面） | 按钮 | 前端+后端 | `receiptsGetReceipt` 消费 GET /api/receipts/{id}（F01.I02 共端点）。测试锚 `tests/report-flow.test.ts` | 已废弃 |
+| M03.F07.I04 | 报告发放三态过滤器（React Native 消费面） | 按钮 | 仅前端 | `flowStatusForFilter` 三态（当前/下一阶段/全部），issuance→archived。测试锚 `tests/report-flow.test.ts` | 已废弃 |
+| M03.F07.I05 | 报告发放-提交（React Native 消费面） | 接口 | 前端+后端 | `receiptsActFlowIssuance` 消费 POST /api/receipts/issuance/act；三动作统一，operator 会话注入。测试锚 `tests/report-flow.test.ts` | 已废弃 |
 
 ### M03.F08 报告归档
 
@@ -194,9 +194,9 @@
 
 | 子项 ID | 名称 | 类型 | 交付 | 说明 | 状态 |
 |---|---|---|---|---|---|
-| M03.F08.I02 | 报告归档-查看详情（React Native 消费面） | 按钮 | 前端+后端 | `receiptsGetReceipt` 消费 GET /api/receipts/{id}（F01.I02 共端点）。测试锚 `tests/report-flow.test.ts` | 开发中 |
-| M03.F08.I04 | 报告归档三态过滤器（React Native 消费面） | 按钮 | 仅前端 | `flowStatusForFilter` 三态（当前/下一阶段/全部），archived→completed。测试锚 `tests/report-flow.test.ts` | 开发中 |
-| M03.F08.I05 | 报告归档-提交（React Native 消费面） | 接口 | 前端+后端 | `receiptsActFlowArchived` 消费 POST /api/receipts/archived/act；三动作统一，operator 会话注入。测试锚 `tests/report-flow.test.ts` | 已上线 |
+| M03.F08.I02 | 报告归档-查看详情（React Native 消费面） | 按钮 | 前端+后端 | `receiptsGetReceipt` 消费 GET /api/receipts/{id}（F01.I02 共端点）。测试锚 `tests/report-flow.test.ts` | 已废弃 |
+| M03.F08.I04 | 报告归档三态过滤器（React Native 消费面） | 按钮 | 仅前端 | `flowStatusForFilter` 三态（当前/下一阶段/全部），archived→completed。测试锚 `tests/report-flow.test.ts` | 已废弃 |
+| M03.F08.I05 | 报告归档-提交（React Native 消费面） | 接口 | 前端+后端 | `receiptsActFlowArchived` 消费 POST /api/receipts/archived/act；三动作统一，operator 会话注入。测试锚 `tests/report-flow.test.ts` | 已废弃 |
 
 ### M03.F09 接样单详情
 
