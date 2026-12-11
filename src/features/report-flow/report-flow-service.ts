@@ -2,9 +2,10 @@
  * 报告流消费编排（REQ-2026-037 L-T5 / M03.F05-F09）。
  *
  * 只做编排：装配（receipt-view 的 assembleFlowAction）→ orval 生成 client →
- * 失败归一抛错。四阶段 act（review/approve/issuance/archived）共用一个 act 工厂，
- * operator 从会话注入（缺失 fail-fast，ADR-0019）；各阶段查看详情与 F01.I02 共
- * 端点 GET /{id}；详情聚合 = 详情 + 流程历史并发取。
+ * 失败归一抛错。两阶段 act（review/approve；F07/F08 发放/归档已废弃——ADR-0059
+ * 镜像 2026-12-11）共用一个 act 工厂，operator 从会话注入（缺失 fail-fast，
+ * ADR-0019）；各阶段查看详情与 F01.I02 共端点 GET /{id}；详情聚合 = 详情 +
+ * 流程历史并发取。
  */
 import type {
   FlowActionResult,
@@ -13,8 +14,6 @@ import type {
 } from '../../api/endpoints/model';
 import {
   receiptsActFlowApprove,
-  receiptsActFlowArchived,
-  receiptsActFlowIssuance,
   receiptsActFlowReview,
   receiptsGetReceipt,
   receiptsGetReceiptHistory,
@@ -34,8 +33,6 @@ export interface ReportFlowService {
   getDetailAggregate(id: string): Promise<ReportDetailAggregate>;
   actReview(input: FlowActionInput): Promise<FlowActionResult[]>;
   actApprove(input: FlowActionInput): Promise<FlowActionResult[]>;
-  actIssuance(input: FlowActionInput): Promise<FlowActionResult[]>;
-  actArchived(input: FlowActionInput): Promise<FlowActionResult[]>;
 }
 
 export function createReportFlowService({
@@ -87,7 +84,5 @@ export function createReportFlowService({
 
     actReview: act(receiptsActFlowReview, '报告审核提交失败'),
     actApprove: act(receiptsActFlowApprove, '报告批准提交失败'),
-    actIssuance: act(receiptsActFlowIssuance, '报告发放提交失败'),
-    actArchived: act(receiptsActFlowArchived, '报告归档提交失败'),
   };
 }

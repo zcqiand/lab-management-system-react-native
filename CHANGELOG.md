@@ -1,0 +1,19 @@
+# 更新日志
+
+格式照 `v<MAJOR>.<MINOR>.<PATCH>-<YYYYMMDD>`。尚无 tag。
+
+## [Unreleased]
+
+- **ADR-0059 镜像批（2026-12-11，树废弃 `680c909` 随批收口代码面）**：
+  - **F07/F08 摘除**：report-flow-service actIssuance/actArchived 退役（接口+实现+生成
+    client import 收窄至 review/approve）；report-flow.test.ts 随摘除收窄（F07.I05/F08.I05
+    act 两例、F07.I02/F08.I02 detail 两例、F07.I04/F08.I04 三态过滤器两例删除）。
+  - **F03 全族摘除**：样品/检测记录消费面退役（src/features/samples/ 与
+    src/features/test-records/ 四文件 + tests/samples.test.ts / test-records.test.ts）——
+    ADR-0059「数据录入功能级退役」镜像；两模块经 grep 复核零消费方（仅自测试引用，
+    App 尚为 Phase 0 骨架），读侧接口端点在生成 client 层保留（F05/F06/F09 消费语义，
+    照 ADR-0059 废弃理由）。
+  - **界面调整 N/A**：App.tsx 仍为 Phase 0 零业务骨架，android 界面五项（工作台/弹窗
+    切租户/状态中文/勾选按环节/FAB 退役）无用户面可镜像；真机 UI 面落地时按 react
+    正典 + android 同款补齐（挂账）。
+  - 门禁 L0-L5 全绿（jest 全过 + metro bundle）；swift 同面摘除挂账等 Mac。

@@ -1,9 +1,9 @@
 /**
  * 报告流消费面（REQ-2026-037 L-T5 / M03.F05-F09）。
  *
- * fetch stub（receipts.test.ts 同构）：四阶段 act（review/approve/issuance/archived，
- * body.action 三动作 + operator 会话注入）+ 各阶段查看详情共端点 + 三态过滤器
- * 全七段 + 详情聚合 + 报告预览派生。
+ * fetch stub（receipts.test.ts 同构）：两阶段 act（review/approve；F07/F08
+ * 发放/归档已废弃——ADR-0059 镜像 2026-12-11，用例随摘除收窄）+ 各阶段查看
+ * 详情共端点 + 三态过滤器 + 详情聚合 + 报告预览派生。
  */
 import {fnTest} from './fn';
 
@@ -121,8 +121,6 @@ function stageDetailTest(
 
 stageDetailTest('M03.F05.I02', '报告审核', 'review');
 stageDetailTest('M03.F06.I02', '报告批准', 'approval');
-stageDetailTest('M03.F07.I02', '报告发放', 'issuance');
-stageDetailTest('M03.F08.I02', '报告归档', 'archived');
 
 fnTest(['M03.F05.I04'], '报告审核三态过滤器', () => {
   expect(flowStatusForFilter('review', 'pending')).toBe('review');
@@ -134,18 +132,6 @@ fnTest(['M03.F06.I04'], '报告批准三态过滤器', () => {
   expect(flowStatusForFilter('approval', 'pending')).toBe('approval');
   expect(flowStatusForFilter('approval', 'submitted')).toBe('issuance');
   expect(flowStatusForFilter('approval', 'all')).toBeUndefined();
-});
-
-fnTest(['M03.F07.I04'], '报告发放三态过滤器', () => {
-  expect(flowStatusForFilter('issuance', 'pending')).toBe('issuance');
-  expect(flowStatusForFilter('issuance', 'submitted')).toBe('archived');
-  expect(flowStatusForFilter('issuance', 'all')).toBeUndefined();
-});
-
-fnTest(['M03.F08.I04'], '报告归档三态过滤器', () => {
-  expect(flowStatusForFilter('archived', 'pending')).toBe('archived');
-  expect(flowStatusForFilter('archived', 'submitted')).toBe('completed');
-  expect(flowStatusForFilter('archived', 'all')).toBeUndefined();
 });
 
 fnTest(['M03.F05.I07'], '报告审核-提交：review act，operator 会话注入', async () => {
@@ -186,35 +172,6 @@ fnTest(['M03.F06.I05'], '报告批准-提交：approve act，operator 会话注�
   await expect(
     service.actApprove({ids: ['r-1'], action: 'return', reason: '数据待补正'}),
   ).rejects.toThrow(/批准阶段退回被拒/);
-});
-
-fnTest(['M03.F07.I05'], '报告发放-提交：issuance act 生成报告编号', async () => {
-  stubFetch(url =>
-    url.endsWith('/api/receipts/issuance/act')
-      ? {status: 200, body: [{id: 'r-1', ok: true, flowStatus: 'archived'}]}
-      : {status: 404},
-  );
-  const {service} = booted();
-
-  const result = await service.actIssuance({ids: ['r-1'], action: 'submit'});
-  expect(result[0].flowStatus).toBe('archived');
-  expect(calls.at(-1)?.init?.method).toBe('POST');
-  expect(calls.at(-1)?.url).toBe('http://127.0.0.1:5204/api/receipts/issuance/act');
-  expect(lastBody()).toEqual({ids: ['r-1'], action: 'submit', operator: 'Alice'});
-});
-
-fnTest(['M03.F08.I05'], '报告归档-提交：archived act 收链', async () => {
-  stubFetch(url =>
-    url.endsWith('/api/receipts/archived/act')
-      ? {status: 200, body: [{id: 'r-1', ok: true, flowStatus: 'completed'}]}
-      : {status: 404},
-  );
-  const {service} = booted();
-
-  const result = await service.actArchived({ids: ['r-1'], action: 'submit'});
-  expect(result[0].flowStatus).toBe('completed');
-  expect(calls.at(-1)?.url).toBe('http://127.0.0.1:5204/api/receipts/archived/act');
-  expect(lastBody()).toEqual({ids: ['r-1'], action: 'submit', operator: 'Alice'});
 });
 
 fnTest(['M03.F09.I01'], '接样单详情聚合：详情+流程历史', async () => {
