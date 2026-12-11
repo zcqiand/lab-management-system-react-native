@@ -8,9 +8,7 @@ import type {UpdateParamInterfaceRequestConfig} from './updateParamInterfaceRequ
 
 export interface UpdateParamInterfaceRequest {
   name?: string;
-  componentPath?: string;
   description?: string;
-  isOfficial?: boolean;
-  sortOrder?: number;
+  version?: number;
   config?: UpdateParamInterfaceRequestConfig;
 }
