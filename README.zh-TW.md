@@ -1,6 +1,6 @@
 # Lab 管理系統（React Native 版）
 
-[简体中文](README.md) | 繁體中文 | [English](README.en.md) | [日本語](README.ja.md)
+[English](README.md) | [简体中文](README.zh-CN.md) | 繁體中文 | [日本語](README.ja.md)
 
 Lab 管理系統（React Native 版）（`lab-management-system-react-native`）——一句話系統定位（待補）。
 
