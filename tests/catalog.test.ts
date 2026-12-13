@@ -28,7 +28,6 @@ const STAMPS = {createdAt: '2026-11-01T00:00:00Z', updatedAt: '2026-11-01T00:00:
 
 const MODEL: InspectionModel = {
   code: 'M-1',
-  tenantId: 't-acme',
   inspectionObjectCode: 'OBJ-1',
   name: '型号一',
   remark: '备注一',
@@ -37,7 +36,6 @@ const MODEL: InspectionModel = {
 };
 const SPEC: InspectionSpec = {
   code: 'S-1',
-  tenantId: 't-acme',
   inspectionObjectCode: 'OBJ-1',
   name: '规格一',
   sortOrder: 2,
@@ -45,7 +43,6 @@ const SPEC: InspectionSpec = {
 };
 const GRADE: InspectionGrade = {
   code: 'G-1',
-  tenantId: 't-acme',
   inspectionObjectCode: 'OBJ-1',
   name: '等级一',
   sortOrder: 3,
@@ -53,7 +50,6 @@ const GRADE: InspectionGrade = {
 };
 const BRAND: InspectionBrand = {
   code: 'B-1',
-  tenantId: 't-acme',
   inspectionObjectCode: 'OBJ-1',
   name: '牌号一',
   sortOrder: 4,

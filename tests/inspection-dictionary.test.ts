@@ -46,9 +46,6 @@ const OBJ: InspectionObject = {
 const PARAM: InspectionParameter = {
   code: 'P-1',
   name: '抗压强度',
-  rawName: 'raw-p1',
-  canonicalName: 'canonical-p1',
-  aliases: ['alias-p1'],
   sourceType: 'official',
   sortOrder: 1,
   ...STAMPS,
@@ -344,22 +341,18 @@ fnTest(['M06.F03.I02'], '参数↔标准关联按钮：linkStandardParameter 204
   });
 });
 
-fnTest(
-  ['M06.F03.I03'],
-  '更新参数：PATCH 语义 + aliases 传则整体替换 + 空载荷禁发',
-  async () => {
-    stubFetch(url =>
-      url.endsWith('/api/inspection/parameters/P-1')
-        ? {status: 200, body: PARAM}
-        : {status: 404},
-    );
-    const {service} = booted();
+fnTest(['M06.F03.I03'], '更新参数：PATCH 语义 + unit 载荷透传 + 空载荷禁发', async () => {
+  stubFetch(url =>
+    url.endsWith('/api/inspection/parameters/P-1')
+      ? {status: 200, body: PARAM}
+      : {status: 404},
+  );
+  const {service} = booted();
 
-    await service.parameters.update('P-1', {aliases: ['a1', 'a2'], unit: 'MPa'});
-    expect(lastBody()).toEqual({aliases: ['a1', 'a2'], unit: 'MPa'});
-    await expect(service.parameters.update('P-1', {})).rejects.toThrow(/空/);
-  },
-);
+  await service.parameters.update('P-1', {unit: 'MPa'});
+  expect(lastBody()).toEqual({unit: 'MPa'});
+  await expect(service.parameters.update('P-1', {})).rejects.toThrow(/空/);
+});
 
 fnTest(['M06.F04.I01'], '标准列表：keyword+status 过滤，回显全量', async () => {
   stubFetch(url =>

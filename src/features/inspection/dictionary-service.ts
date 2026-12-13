@@ -127,8 +127,6 @@ const REQUIRED_OBJECT: Array<[keyof CreateInspectionObjectRequest, string]> = [
 const REQUIRED_PARAMETER: Array<[keyof CreateInspectionParameterRequest, string]> = [
   ['code', 'code'],
   ['name', 'name'],
-  ['rawName', 'rawName'],
-  ['canonicalName', 'canonicalName'],
 ];
 const REQUIRED_STANDARD: Array<[keyof CreateInspectionStandardRequest, string]> = [
   ['code', 'code'],

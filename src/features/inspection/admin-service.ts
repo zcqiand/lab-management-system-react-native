@@ -83,7 +83,6 @@ const REQUIRED_REPORT_NAME: Array<[keyof CreateInspectionReportNameRequest, stri
 ];
 const REQUIRED_PARAM_INTERFACE: Array<[keyof CreateParamInterfaceRequest, string]> = [
   ['code', 'code'],
-  ['componentPath', 'componentPath'],
 ];
 
 export function createReportNameService({

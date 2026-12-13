@@ -5,6 +5,13 @@
 ## [Unreleased]
 
 - 同步契约镜像——四码表 tenantId 摘键 + models 中文 @doc 补齐（shared 8546aa6..4d42191 随批）
+- 消费面陈旧字段清（regen 后 L3 收绿）：tests/fixtures 与 admin-service/dictionary-service
+  必填守卫对齐生成契约退役面——四码表 tenantId、TechnicalRequirement tenantId、
+  CalculationMethod specimenCount、InspectionParameter rawName/canonicalName/aliases、
+  ParamInterface componentPath/sortOrder（改 config schema+version）、
+  InspectionReportName extFields（改 templatePath）。**注：此红为上一生成面补齐批
+  （3dc53b0）遗留，非本批引入**；shared/function-tree.md 镜像行 M06.F03.I02/I03、
+  F05.I03、F07.I02/I03、F08.I03 仍描述退役字段（镜像随 shared 树另批）。
 - **ADR-0059 镜像批（2026-12-11，树废弃 `680c909` 随批收口代码面）**：
   - **F07/F08 摘除**：report-flow-service actIssuance/actArchived 退役（接口+实现+生成
     client import 收窄至 review/approve）；report-flow.test.ts 随摘除收窄（F07.I05/F08.I05

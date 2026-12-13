@@ -27,8 +27,8 @@ const RN: InspectionReportName = {
 };
 const PI: ParamInterface = {
   code: 'PI-1',
-  componentPath: 'params/PiDetail',
-  sortOrder: 1,
+  version: 1,
+  config: {fields: [{key: 'p1', type: 'text'}]},
   ...STAMPS,
 };
 
@@ -128,25 +128,29 @@ fnTest(['M06.F07.I02'], '报告名称↔标准/参数关联按钮：role 必填�
   });
 });
 
-fnTest(['M06.F07.I03'], '创建报告名称：code/name 必填 + extFields 模板载荷', async () => {
-  stubFetch(() => ({status: 200, body: RN}));
-  const {reportNames} = booted();
+fnTest(
+  ['M06.F07.I03'],
+  '创建报告名称：code/name 必填 + templatePath 模板载荷',
+  async () => {
+    stubFetch(() => ({status: 200, body: RN}));
+    const {reportNames} = booted();
 
-  await reportNames.create({
-    code: 'RN-2',
-    name: '钢筋报告',
-    extFields: [{key: 'grade', label: '牌号', type: 'text'}],
-  });
-  expect(calls.at(-1)?.url).toBe('http://127.0.0.1:5204/api/report-names');
-  expect(lastBody()).toEqual({
-    code: 'RN-2',
-    name: '钢筋报告',
-    extFields: [{key: 'grade', label: '牌号', type: 'text'}],
-  });
-  await expect(reportNames.create({code: '', name: ''})).rejects.toThrow(
-    /缺失.*ADR-0019/,
-  );
-});
+    await reportNames.create({
+      code: 'RN-2',
+      name: '钢筋报告',
+      templatePath: 'templates/rebar-report',
+    });
+    expect(calls.at(-1)?.url).toBe('http://127.0.0.1:5204/api/report-names');
+    expect(lastBody()).toEqual({
+      code: 'RN-2',
+      name: '钢筋报告',
+      templatePath: 'templates/rebar-report',
+    });
+    await expect(reportNames.create({code: '', name: ''})).rejects.toThrow(
+      /缺失.*ADR-0019/,
+    );
+  },
+);
 
 fnTest(['M06.F07.I04'], '更新报告名称：PUT PATCH 语义 + 空载荷禁发', async () => {
   stubFetch(url =>
@@ -238,28 +242,28 @@ fnTest(['M06.F08.I02'], '参数界面详情：code 取单条（config 反序列�
   const {paramInterfaces} = booted();
 
   const result = await paramInterfaces.get('PI-1');
-  expect(result.componentPath).toBe('params/PiDetail');
+  expect(result.config).toEqual({fields: [{key: 'p1', type: 'text'}]});
   expect(calls.at(-1)?.url).toBe('http://127.0.0.1:5204/api/param-interfaces/PI-1');
   expect((calls.at(-1)?.init?.headers as Record<string, string>).Authorization).toBe(
     'Bearer tok-1',
   );
 });
 
-fnTest(
-  ['M06.F08.I03'],
-  '创建参数界面：code/componentPath 必填 + config 默认 {} 语义',
-  async () => {
-    stubFetch(() => ({status: 200, body: PI}));
-    const {paramInterfaces} = booted();
+fnTest(['M06.F08.I03'], '创建参数界面：code 必填 + config schema 载荷', async () => {
+  stubFetch(() => ({status: 200, body: PI}));
+  const {paramInterfaces} = booted();
 
-    await paramInterfaces.create({code: 'PI-2', componentPath: 'params/PiForm'});
-    expect(calls.at(-1)?.url).toBe('http://127.0.0.1:5204/api/param-interfaces');
-    expect(lastBody()).toEqual({code: 'PI-2', componentPath: 'params/PiForm'});
-    await expect(paramInterfaces.create({code: '', componentPath: ''})).rejects.toThrow(
-      /缺失.*ADR-0019/,
-    );
-  },
-);
+  await paramInterfaces.create({
+    code: 'PI-2',
+    config: {fields: [{key: 'p1', type: 'text'}]},
+  });
+  expect(calls.at(-1)?.url).toBe('http://127.0.0.1:5204/api/param-interfaces');
+  expect(lastBody()).toEqual({
+    code: 'PI-2',
+    config: {fields: [{key: 'p1', type: 'text'}]},
+  });
+  await expect(paramInterfaces.create({code: ''})).rejects.toThrow(/缺失.*ADR-0019/);
+});
 
 fnTest(['M06.F08.I04'], '更新参数界面：PUT PATCH 语义 + 空载荷禁发', async () => {
   stubFetch(url =>
@@ -267,8 +271,8 @@ fnTest(['M06.F08.I04'], '更新参数界面：PUT PATCH 语义 + 空载荷禁发
   );
   const {paramInterfaces} = booted();
 
-  await paramInterfaces.update('PI-1', {componentPath: 'params/PiEdit'});
-  expect(lastBody()).toEqual({componentPath: 'params/PiEdit'});
+  await paramInterfaces.update('PI-1', {name: '界面一改'});
+  expect(lastBody()).toEqual({name: '界面一改'});
   await expect(paramInterfaces.update('PI-1', {})).rejects.toThrow(/空/);
 });
 

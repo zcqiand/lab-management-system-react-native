@@ -23,13 +23,11 @@ const CM: CalculationMethod = {
   inspectionObjectCode: 'OBJ-1',
   inspectionParameterCode: 'P-1',
   algorithmType: 'compressive_strength',
-  specimenCount: 3,
   formula: 'F = P/A',
   sortOrder: 1,
   ...STAMPS,
 };
 const TR: TechnicalRequirement = {
-  tenantId: 't-acme',
   inspectionObjectCode: 'OBJ-1',
   inspectionParameterCode: 'P-1',
   judgmentStandardCode: 'STD-1',
