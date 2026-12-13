@@ -4,6 +4,7 @@
 
 ## [Unreleased]
 
+- 同步契约镜像——四码表 tenantId 摘键 + models 中文 @doc 补齐（shared 8546aa6..4d42191 随批）
 - **ADR-0059 镜像批（2026-12-11，树废弃 `680c909` 随批收口代码面）**：
   - **F07/F08 摘除**：report-flow-service actIssuance/actArchived 退役（接口+实现+生成
     client import 收窄至 review/approve）；report-flow.test.ts 随摘除收窄（F07.I05/F08.I05
