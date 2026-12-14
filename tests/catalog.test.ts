@@ -24,6 +24,12 @@ if (!process.env.RN_API_BASE_URL) {
   process.env.RN_API_BASE_URL = 'http://127.0.0.1:5204';
 }
 
+// REQ-2026-044 批③：本文件路径全属 rules 域（/api/catalog/ 前缀），mutator 经
+// resolveRulesBase 分流后 URL 以 rules base 为锚；缺键即 fail-fast，禁兜底。
+if (!process.env.RN_LAB_RULES_API_URL) {
+  process.env.RN_LAB_RULES_API_URL = 'http://127.0.0.1:5214';
+}
+
 const STAMPS = {createdAt: '2026-11-01T00:00:00Z', updatedAt: '2026-11-01T00:00:00Z'};
 
 const MODEL: InspectionModel = {
@@ -137,7 +143,7 @@ fnTest(['M04.F06.I01'], '型号列表：按检测专项过滤+鉴权头，回显
     },
   ]);
   expect(calls.at(-1)?.url).toBe(
-    'http://127.0.0.1:5204/api/catalog/models?inspectionObjectCode=OBJ-1&keyword=M1',
+    'http://127.0.0.1:5214/api/catalog/models?inspectionObjectCode=OBJ-1&keyword=M1',
   );
   expect((calls.at(-1)?.init?.headers as Record<string, string>).Authorization).toBe(
     'Bearer tok-1',
@@ -180,7 +186,7 @@ fnTest(['M04.F06.I03'], '更新型号：PUT 语义按路径 code，空载荷禁�
   expect(updated.name).toBe('型号一改');
   const last = calls.at(-1);
   expect(last?.init?.method).toBe('PUT');
-  expect(last?.url).toBe('http://127.0.0.1:5204/api/catalog/models/M-1');
+  expect(last?.url).toBe('http://127.0.0.1:5214/api/catalog/models/M-1');
   expect(JSON.parse(String(last?.init?.body))).toEqual({name: '型号一改'});
   await expect(service.models.update('M-X', {name: 'x'})).rejects.toThrow(/无此条目/);
 });
@@ -209,7 +215,7 @@ fnTest(['M04.F07.I01'], '规格列表：过滤+鉴权头，回显全量信封', 
   expect(result.items).toHaveLength(1);
   expect(result.items[0].name).toBe('规格一');
   expect(calls.at(-1)?.url).toBe(
-    'http://127.0.0.1:5204/api/catalog/specs?inspectionObjectCode=OBJ-1',
+    'http://127.0.0.1:5214/api/catalog/specs?inspectionObjectCode=OBJ-1',
   );
   expect((calls.at(-1)?.init?.headers as Record<string, string>).Authorization).toBe(
     'Bearer tok-1',
@@ -225,7 +231,7 @@ fnTest(['M04.F07.I02'], '创建规格：必填 fail-fast + POST 200', async () =
   const created = await service.specs.create({code: 'S-1', name: '规格一', sortOrder: 2});
   expect(created.code).toBe('S-1');
   expect(calls.at(-1)?.init?.method).toBe('POST');
-  expect(calls.at(-1)?.url).toBe('http://127.0.0.1:5204/api/catalog/specs');
+  expect(calls.at(-1)?.url).toBe('http://127.0.0.1:5214/api/catalog/specs');
 });
 
 fnTest(['M04.F07.I03'], '更新规格：PUT 按路径 code', async () => {
@@ -269,7 +275,7 @@ fnTest(['M04.F08.I01'], '等级列表：过滤+鉴权头，回显全量信封', 
 
   const result = await service.grades.list({keyword: 'G1'});
   expect(result.items).toHaveLength(1);
-  expect(calls.at(-1)?.url).toBe('http://127.0.0.1:5204/api/catalog/grades?keyword=G1');
+  expect(calls.at(-1)?.url).toBe('http://127.0.0.1:5214/api/catalog/grades?keyword=G1');
   expect((calls.at(-1)?.init?.headers as Record<string, string>).Authorization).toBe(
     'Bearer tok-1',
   );
@@ -329,7 +335,7 @@ fnTest(['M04.F09.I01'], '牌号列表：过滤+鉴权头，回显全量信封', 
   expect(result.items).toHaveLength(1);
   expect(result.total).toBe(1);
   expect(calls.at(-1)?.url).toBe(
-    'http://127.0.0.1:5204/api/catalog/brands?inspectionObjectCode=OBJ-1',
+    'http://127.0.0.1:5214/api/catalog/brands?inspectionObjectCode=OBJ-1',
   );
   expect((calls.at(-1)?.init?.headers as Record<string, string>).Authorization).toBe(
     'Bearer tok-1',
@@ -351,7 +357,7 @@ fnTest(['M04.F09.I02'], '创建牌号：必填 fail-fast + POST 200', async () =
   });
   expect(created.code).toBe('B-1');
   expect(calls.at(-1)?.init?.method).toBe('POST');
-  expect(calls.at(-1)?.url).toBe('http://127.0.0.1:5204/api/catalog/brands');
+  expect(calls.at(-1)?.url).toBe('http://127.0.0.1:5214/api/catalog/brands');
 });
 
 fnTest(['M04.F09.I03'], '更新牌号：PUT 按路径 code，404 分流', async () => {

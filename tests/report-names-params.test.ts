@@ -17,6 +17,12 @@ if (!process.env.RN_API_BASE_URL) {
   process.env.RN_API_BASE_URL = 'http://127.0.0.1:5204';
 }
 
+// REQ-2026-044 批③：本文件路径全属 rules 域（report-names/param-interfaces），
+// mutator 经 resolveRulesBase 分流后 URL 以 rules base 为锚；缺键即 fail-fast，禁兜底。
+if (!process.env.RN_LAB_RULES_API_URL) {
+  process.env.RN_LAB_RULES_API_URL = 'http://127.0.0.1:5214';
+}
+
 const STAMPS = {createdAt: '2026-11-01T00:00:00Z', updatedAt: '2026-11-01T00:00:00Z'};
 
 const RN: InspectionReportName = {
@@ -104,7 +110,7 @@ fnTest(['M06.F07.I01'], '报告名称列表：keyword 过滤+鉴权头，回显�
   expect(result.items).toHaveLength(1);
   expect(result.items[0]?.code).toBe('RN-1');
   expect(calls.at(-1)?.url).toBe(
-    'http://127.0.0.1:5204/api/report-names?keyword=%E6%8A%97%E5%8E%8B',
+    'http://127.0.0.1:5214/api/report-names?keyword=%E6%8A%97%E5%8E%8B',
   );
   expect((calls.at(-1)?.init?.headers as Record<string, string>).Authorization).toBe(
     'Bearer tok-1',
@@ -120,7 +126,7 @@ fnTest(['M06.F07.I02'], '报告名称↔标准/参数关联按钮：role 必填�
     inspectionStandardCode: 'STD-1',
     role: 'TESTING',
   });
-  expect(calls.at(-1)?.url).toBe('http://127.0.0.1:5204/api/report-names/links/standard');
+  expect(calls.at(-1)?.url).toBe('http://127.0.0.1:5214/api/report-names/links/standard');
   expect(lastBody()).toEqual({
     reportNameCode: 'RN-1',
     inspectionStandardCode: 'STD-1',
@@ -140,7 +146,7 @@ fnTest(
       name: '钢筋报告',
       templatePath: 'templates/rebar-report',
     });
-    expect(calls.at(-1)?.url).toBe('http://127.0.0.1:5204/api/report-names');
+    expect(calls.at(-1)?.url).toBe('http://127.0.0.1:5214/api/report-names');
     expect(lastBody()).toEqual({
       code: 'RN-2',
       name: '钢筋报告',
@@ -159,7 +165,7 @@ fnTest(['M06.F07.I04'], '更新报告名称：PUT PATCH 语义 + 空载荷禁发
   const {reportNames} = booted();
 
   await reportNames.update('RN-1', {summaryName: '抗压汇总'});
-  expect(calls.at(-1)?.url).toBe('http://127.0.0.1:5204/api/report-names/RN-1');
+  expect(calls.at(-1)?.url).toBe('http://127.0.0.1:5214/api/report-names/RN-1');
   expect(lastBody()).toEqual({summaryName: '抗压汇总'});
   await expect(reportNames.update('RN-1', {})).rejects.toThrow(/空/);
 });
@@ -173,7 +179,7 @@ fnTest(['M06.F07.I05'], '删除报告名称：204，不存在 404 归一抛错',
   const {reportNames} = booted();
 
   await reportNames.remove('RN-1');
-  expect(calls.at(-1)?.url).toBe('http://127.0.0.1:5204/api/report-names/RN-1');
+  expect(calls.at(-1)?.url).toBe('http://127.0.0.1:5214/api/report-names/RN-1');
   await expect(reportNames.remove('RN-X')).rejects.toThrow(/无此|404/);
 });
 
@@ -182,7 +188,7 @@ fnTest(['M06.F07.I06'], '项目↔报告名称 link：POST 204', async () => {
   const {reportNames} = booted();
 
   await reportNames.linkObject({inspectionObjectCode: 'OBJ-1', reportNameCode: 'RN-1'});
-  expect(calls.at(-1)?.url).toBe('http://127.0.0.1:5204/api/report-names/links/object');
+  expect(calls.at(-1)?.url).toBe('http://127.0.0.1:5214/api/report-names/links/object');
   expect(lastBody()).toEqual({inspectionObjectCode: 'OBJ-1', reportNameCode: 'RN-1'});
 });
 
@@ -211,7 +217,7 @@ fnTest(['M06.F07.I08'], '报告名称↔参数 link：POST 204', async () => {
     inspectionParameterCode: 'P-1',
   });
   expect(calls.at(-1)?.url).toBe(
-    'http://127.0.0.1:5204/api/report-names/links/parameter',
+    'http://127.0.0.1:5214/api/report-names/links/parameter',
   );
   expect(lastBody()).toEqual({reportNameCode: 'RN-1', inspectionParameterCode: 'P-1'});
 });
@@ -228,7 +234,7 @@ fnTest(['M06.F08.I01'], '参数界面列表：keyword 过滤+鉴权头，回显�
   expect(result.items).toHaveLength(1);
   expect(result.items[0]?.code).toBe('PI-1');
   expect(calls.at(-1)?.url).toBe(
-    'http://127.0.0.1:5204/api/param-interfaces?keyword=%E7%95%8C%E9%9D%A2',
+    'http://127.0.0.1:5214/api/param-interfaces?keyword=%E7%95%8C%E9%9D%A2',
   );
   expect((calls.at(-1)?.init?.headers as Record<string, string>).Authorization).toBe(
     'Bearer tok-1',
@@ -243,7 +249,7 @@ fnTest(['M06.F08.I02'], '参数界面详情：code 取单条（config 反序列�
 
   const result = await paramInterfaces.get('PI-1');
   expect(result.config).toEqual({fields: [{key: 'p1', type: 'text'}]});
-  expect(calls.at(-1)?.url).toBe('http://127.0.0.1:5204/api/param-interfaces/PI-1');
+  expect(calls.at(-1)?.url).toBe('http://127.0.0.1:5214/api/param-interfaces/PI-1');
   expect((calls.at(-1)?.init?.headers as Record<string, string>).Authorization).toBe(
     'Bearer tok-1',
   );
@@ -257,7 +263,7 @@ fnTest(['M06.F08.I03'], '创建参数界面：code 必填 + config schema 载荷
     code: 'PI-2',
     config: {fields: [{key: 'p1', type: 'text'}]},
   });
-  expect(calls.at(-1)?.url).toBe('http://127.0.0.1:5204/api/param-interfaces');
+  expect(calls.at(-1)?.url).toBe('http://127.0.0.1:5214/api/param-interfaces');
   expect(lastBody()).toEqual({
     code: 'PI-2',
     config: {fields: [{key: 'p1', type: 'text'}]},
@@ -285,7 +291,7 @@ fnTest(['M06.F08.I05'], '删除参数界面：204，不存在 404 归一抛错',
   const {paramInterfaces} = booted();
 
   await paramInterfaces.remove('PI-1');
-  expect(calls.at(-1)?.url).toBe('http://127.0.0.1:5204/api/param-interfaces/PI-1');
+  expect(calls.at(-1)?.url).toBe('http://127.0.0.1:5214/api/param-interfaces/PI-1');
   await expect(paramInterfaces.remove('PI-X')).rejects.toThrow(/无此|404/);
 });
 
@@ -297,7 +303,7 @@ fnTest(['M06.F08.I06'], '参数↔界面 link：POST 204（config 走 jsonb 直�
     inspectionParameterCode: 'P-1',
     paramInterfaceCode: 'PI-1',
   });
-  expect(calls.at(-1)?.url).toBe('http://127.0.0.1:5204/api/param-interfaces/links');
+  expect(calls.at(-1)?.url).toBe('http://127.0.0.1:5214/api/param-interfaces/links');
   expect(lastBody()).toEqual({
     inspectionParameterCode: 'P-1',
     paramInterfaceCode: 'PI-1',
