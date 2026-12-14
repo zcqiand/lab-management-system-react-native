@@ -16,15 +16,12 @@ import type {
   InspectionStandard,
 } from '../src/api/endpoints/model';
 
-if (!process.env.RN_API_BASE_URL) {
-  process.env.RN_API_BASE_URL = 'http://127.0.0.1:5204';
-}
+import {wireTestBackend} from './helpers/test-backend';
+
+wireTestBackend();
 
 // REQ-2026-044 批③：本文件路径全属 rules 域（inspection 字典/link），mutator 经
 // resolveRulesBase 分流后 URL 以 rules base 为锚；缺键即 fail-fast，禁兜底。
-if (!process.env.RN_LAB_RULES_API_URL) {
-  process.env.RN_LAB_RULES_API_URL = 'http://127.0.0.1:5214';
-}
 
 const STAMPS = {createdAt: '2026-11-01T00:00:00Z', updatedAt: '2026-11-01T00:00:00Z'};
 
@@ -133,7 +130,7 @@ fnTest(['M06.F01.I01'], '专项列表：keyword 过滤+鉴权头，回显全量�
   expect(result.items[0]?.code).toBe('SP-1');
   expect(result.total).toBe(1);
   expect(calls.at(-1)?.url).toBe(
-    'http://127.0.0.1:5214/api/inspection/specialties?page=1&pageSize=10&keyword=%E6%B7%B7%E5%87%9D',
+    'http://10.0.2.2:5214/api/inspection/specialties?page=1&pageSize=10&keyword=%E6%B7%B7%E5%87%9D',
   );
   expect((calls.at(-1)?.init?.headers as Record<string, string>).Authorization).toBe(
     'Bearer tok-1',
@@ -153,7 +150,7 @@ fnTest(
       name: '钢筋专项',
     });
     expect(result.code).toBe('SP-1');
-    expect(calls.at(-1)?.url).toBe('http://127.0.0.1:5214/api/inspection/specialties');
+    expect(calls.at(-1)?.url).toBe('http://10.0.2.2:5214/api/inspection/specialties');
     expect(lastBody()).toEqual({code: 'SP-2', officialNo: 'OFF-2', name: '钢筋专项'});
 
     await expect(
@@ -173,7 +170,7 @@ fnTest(['M06.F01.I03'], '更新专项：PUT PATCH 语义未传字段保留 + 空
 
   const result = await service.specialties.update('SP-1', {name: '改名'});
   expect(result.code).toBe('SP-1');
-  expect(calls.at(-1)?.url).toBe('http://127.0.0.1:5214/api/inspection/specialties/SP-1');
+  expect(calls.at(-1)?.url).toBe('http://10.0.2.2:5214/api/inspection/specialties/SP-1');
   expect(lastBody()).toEqual({name: '改名'});
 
   await expect(service.specialties.update('SP-1', {})).rejects.toThrow(/空/);
@@ -194,7 +191,7 @@ fnTest(['M06.F02.I01'], '项目列表：专项过滤+keyword，回显全量信�
   expect(result.items).toHaveLength(1);
   expect(result.items[0]?.code).toBe('OBJ-1');
   expect(calls.at(-1)?.url).toBe(
-    'http://127.0.0.1:5214/api/inspection/objects?inspectionSpecialtyCode=SP-1&keyword=%E6%8A%97%E5%8E%8B',
+    'http://10.0.2.2:5214/api/inspection/objects?inspectionSpecialtyCode=SP-1&keyword=%E6%8A%97%E5%8E%8B',
   );
   expect((calls.at(-1)?.init?.headers as Record<string, string>).Authorization).toBe(
     'Bearer tok-1',
@@ -210,7 +207,7 @@ fnTest(['M06.F02.I02'], '项目↔专项/参数关联按钮：两向 link 依次
     inspectionObjectCode: 'OBJ-1',
   });
   expect(calls.at(-1)?.url).toBe(
-    'http://127.0.0.1:5214/api/inspection/links/specialty-object',
+    'http://10.0.2.2:5214/api/inspection/links/specialty-object',
   );
   expect(lastBody()).toEqual({
     inspectionSpecialtyCode: 'SP-1',
@@ -223,7 +220,7 @@ fnTest(['M06.F02.I02'], '项目↔专项/参数关联按钮：两向 link 依次
     qualificationLevel: 'QUALIFIED',
   });
   expect(calls.at(-1)?.url).toBe(
-    'http://127.0.0.1:5214/api/inspection/links/object-parameter',
+    'http://10.0.2.2:5214/api/inspection/links/object-parameter',
   );
   expect(lastBody()).toEqual({
     inspectionObjectCode: 'OBJ-1',
@@ -241,7 +238,7 @@ fnTest(['M06.F02.I03'], '更新项目：PUT PATCH 语义 + 空载荷禁发', asy
   const {service} = booted();
 
   await service.objects.update('OBJ-1', {name: '改名项目'});
-  expect(calls.at(-1)?.url).toBe('http://127.0.0.1:5214/api/inspection/objects/OBJ-1');
+  expect(calls.at(-1)?.url).toBe('http://10.0.2.2:5214/api/inspection/objects/OBJ-1');
   expect(lastBody()).toEqual({name: '改名项目'});
   await expect(service.objects.update('OBJ-1', {})).rejects.toThrow(/空/);
 });
@@ -255,7 +252,7 @@ fnTest(['M06.F02.I04'], '删除项目：204，不存在 404 归一抛错', async
   const {service} = booted();
 
   await service.objects.remove('OBJ-1');
-  expect(calls.at(-1)?.url).toBe('http://127.0.0.1:5214/api/inspection/objects/OBJ-1');
+  expect(calls.at(-1)?.url).toBe('http://10.0.2.2:5214/api/inspection/objects/OBJ-1');
   await expect(service.objects.remove('OBJ-X')).rejects.toThrow(/无此|404/);
 });
 
@@ -323,7 +320,7 @@ fnTest(['M06.F03.I01'], '参数列表：keyword+sourceType 过滤，回显全量
   expect(result.items).toHaveLength(1);
   expect(result.items[0]?.code).toBe('P-1');
   expect(calls.at(-1)?.url).toBe(
-    'http://127.0.0.1:5214/api/inspection/parameters?keyword=%E6%8A%97%E5%8E%8B&sourceType=official',
+    'http://10.0.2.2:5214/api/inspection/parameters?keyword=%E6%8A%97%E5%8E%8B&sourceType=official',
   );
   expect((calls.at(-1)?.init?.headers as Record<string, string>).Authorization).toBe(
     'Bearer tok-1',
@@ -339,7 +336,7 @@ fnTest(['M06.F03.I02'], '参数↔标准关联按钮：linkStandardParameter 204
     inspectionParameterCode: 'P-1',
   });
   expect(calls.at(-1)?.url).toBe(
-    'http://127.0.0.1:5214/api/inspection/links/standard-parameter',
+    'http://10.0.2.2:5214/api/inspection/links/standard-parameter',
   );
   expect(lastBody()).toEqual({
     inspectionStandardCode: 'STD-1',
@@ -372,7 +369,7 @@ fnTest(['M06.F04.I01'], '标准列表：keyword+status 过滤，回显全量', a
   expect(result.items).toHaveLength(1);
   expect(result.items[0]?.status).toBe('active');
   expect(calls.at(-1)?.url).toBe(
-    'http://127.0.0.1:5214/api/inspection/standards?keyword=%E6%A0%87%E5%87%86&status=active',
+    'http://10.0.2.2:5214/api/inspection/standards?keyword=%E6%A0%87%E5%87%86&status=active',
   );
 });
 
@@ -411,6 +408,6 @@ fnTest(['M06.F04.I04'], '删除标准：204，不存在 404 归一抛错', async
   const {service} = booted();
 
   await service.standards.remove('STD-1');
-  expect(calls.at(-1)?.url).toBe('http://127.0.0.1:5214/api/inspection/standards/STD-1');
+  expect(calls.at(-1)?.url).toBe('http://10.0.2.2:5214/api/inspection/standards/STD-1');
   await expect(service.standards.remove('STD-X')).rejects.toThrow(/无此|404/);
 });

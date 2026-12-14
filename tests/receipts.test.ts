@@ -19,9 +19,9 @@ import type {
   SampleReceipt,
 } from '../src/api/endpoints/model';
 
-if (!process.env.RN_API_BASE_URL) {
-  process.env.RN_API_BASE_URL = 'http://127.0.0.1:5204';
-}
+import {wireTestBackend} from './helpers/test-backend';
+
+wireTestBackend();
 
 const RECEIPT: SampleReceipt = {
   id: 'r-1',
@@ -125,7 +125,7 @@ fnTest(['M03.F01.I01'], '接样单列表：过滤+鉴权头，回显全量信封
   expect(result.items).toHaveLength(1);
   expect(result.total).toBe(1);
   expect(calls.at(-1)?.url).toBe(
-    'http://127.0.0.1:5204/api/receipts?contractId=c-1&flowStatus=receiving&keyword=WT',
+    'http://10.0.2.2:5204/api/receipts?contractId=c-1&flowStatus=receiving&keyword=WT',
   );
   expect((calls.at(-1)?.init?.headers as Record<string, string>).Authorization).toBe(
     'Bearer tok-1',
@@ -218,7 +218,7 @@ fnTest(['M03.F01.I06'], '流程历史：GET history 返回 FlowHistoryEntry[]', 
     from: 'receiving',
     to: 'task_assignment',
   });
-  expect(calls.at(-1)?.url).toBe('http://127.0.0.1:5204/api/receipts/r-1/history');
+  expect(calls.at(-1)?.url).toBe('http://10.0.2.2:5204/api/receipts/r-1/history');
 });
 
 fnTest(
@@ -280,7 +280,7 @@ fnTest(['M03.F02.I01'], '任务分配：PUT task 设人/计划日期', async () 
   });
   expect(assigned.assigneeName).toBe('Bob');
   expect(calls.at(-1)?.init?.method).toBe('PUT');
-  expect(calls.at(-1)?.url).toBe('http://127.0.0.1:5204/api/receipts/r-1/task');
+  expect(calls.at(-1)?.url).toBe('http://10.0.2.2:5204/api/receipts/r-1/task');
   expect(lastBody()).toEqual({
     assigneeId: 'u-2',
     assigneeName: 'Bob',
@@ -305,6 +305,6 @@ fnTest(['M03.F02.I05'], '任务分配-提交：assigning act，退回回到 rece
   const result = await service.actAssigning({ids: ['r-1'], action: 'submit'});
   expect(result[0].flowStatus).toBe('data_entry');
   expect(calls.at(-1)?.init?.method).toBe('POST');
-  expect(calls.at(-1)?.url).toBe('http://127.0.0.1:5204/api/receipts/assigning/act');
+  expect(calls.at(-1)?.url).toBe('http://10.0.2.2:5204/api/receipts/assigning/act');
   expect(lastBody()).toEqual({ids: ['r-1'], action: 'submit', operator: 'Alice'});
 });

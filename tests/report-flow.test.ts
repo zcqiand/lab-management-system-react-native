@@ -19,9 +19,9 @@ import type {
   SampleReceipt,
 } from '../src/api/endpoints/model';
 
-if (!process.env.RN_API_BASE_URL) {
-  process.env.RN_API_BASE_URL = 'http://127.0.0.1:5204';
-}
+import {wireTestBackend} from './helpers/test-backend';
+
+wireTestBackend();
 
 const RECEIPT: SampleReceipt = {
   id: 'r-1',

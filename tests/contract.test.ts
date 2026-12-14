@@ -16,9 +16,9 @@ import {
 import {createSession} from '../src/session/session';
 import type {Contract} from '../src/api/endpoints/model';
 
-if (!process.env.RN_API_BASE_URL) {
-  process.env.RN_API_BASE_URL = 'http://127.0.0.1:5204';
-}
+import {wireTestBackend} from './helpers/test-backend';
+
+wireTestBackend();
 
 const CONTRACTS: Contract[] = [
   {
@@ -102,7 +102,7 @@ fnTest(['M02.F01.I01'], '合同列表：带过滤与鉴权头调列表，回显�
   });
   const last = calls.at(-1);
   expect(last?.url).toBe(
-    'http://127.0.0.1:5204/api/contracts?keyword=%E4%B8%80%E5%8F%B7&status=active',
+    'http://10.0.2.2:5204/api/contracts?keyword=%E4%B8%80%E5%8F%B7&status=active',
   );
   expect((last?.init?.headers as Record<string, string>).Authorization).toBe(
     'Bearer tok-1',

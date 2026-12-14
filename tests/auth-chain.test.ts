@@ -11,9 +11,9 @@ import {createAuthService} from '../src/features/auth/auth-service';
 import {createSession} from '../src/session/session';
 import type {CurrentUser, LoginResponse, MyTenant} from '../src/api/endpoints/model';
 
-if (!process.env.RN_API_BASE_URL) {
-  process.env.RN_API_BASE_URL = 'http://127.0.0.1:5204';
-}
+import {wireTestBackend} from './helpers/test-backend';
+
+wireTestBackend();
 
 const USER: CurrentUser = {
   id: 'u-1',
@@ -91,7 +91,7 @@ fnTest(['M01.F05.I06'], '登录：200 会话落地（token/用户/租户入 stor
   expect(snap?.tenants).toHaveLength(1);
 
   const last = calls.at(-1);
-  expect(last?.url).toBe('http://127.0.0.1:5204/api/auth/native-login');
+  expect(last?.url).toBe('http://10.0.2.2:5204/api/auth/native-login');
   expect(last?.init?.method).toBe('POST');
   // lab 形状：LoginRequest 只有 username/password，clientId 服务端持（REQ-2026-023 方案 A）
   expect(JSON.parse(String(last?.init?.body))).toEqual({
@@ -126,7 +126,7 @@ fnTest(['M00.F01.I01'], '当前会话：带 token 调 /me 并回填身份与租�
   expect(me.user.id).toBe('u-1');
   expect(me.currentTenantId).toBe('t-acme');
   const last = calls.at(-1);
-  expect(last?.url).toBe('http://127.0.0.1:5204/api/auth/me');
+  expect(last?.url).toBe('http://10.0.2.2:5204/api/auth/me');
   expect(last?.init?.method).toBe('GET');
   expect((last?.init?.headers as Record<string, string>).Authorization).toBe(
     'Bearer tok-1',
@@ -163,7 +163,7 @@ fnTest(['M01.F05.I04'], '刷新：带 refreshToken 调 /refresh 且 token 对轮
   expect(snap?.token).toBe('tok-2');
   expect(snap?.refreshToken).toBe('r-2');
   const last = calls.at(-1);
-  expect(last?.url).toBe('http://127.0.0.1:5204/api/auth/refresh');
+  expect(last?.url).toBe('http://10.0.2.2:5204/api/auth/refresh');
   expect(last?.init?.method).toBe('POST');
   expect(JSON.parse(String(last?.init?.body))).toEqual({refreshToken: 'r-1'});
 });
@@ -195,7 +195,7 @@ fnTest(['M01.F05.I05'], '登出：body 带 token 调 /logout 后本地全清', a
 
   expect(session.snapshot()).toBeNull();
   const last = calls.at(-1);
-  expect(last?.url).toBe('http://127.0.0.1:5204/api/auth/logout');
+  expect(last?.url).toBe('http://10.0.2.2:5204/api/auth/logout');
   expect(last?.init?.method).toBe('POST');
   expect(JSON.parse(String(last?.init?.body))).toEqual({token: 'tok-1'});
   expect((last?.init?.headers as Record<string, string>).Authorization).toBe(

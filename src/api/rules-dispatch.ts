@@ -3,9 +3,10 @@
 // 2026-12-03 段③同款）。
 //
 // 背景：rules 域端点原走本栈后端同名 route 自读 PG，摘面后 404；基准形状 =
-// 客户端直连 rules 服务（dev http://127.0.0.1:5214 / prod
-// https://lab-rules.xiangru.uk，env 键 RN_LAB_RULES_API_URL——基址读取见
-// src/config/app-config.ts rulesApiBaseUrl，fail-fast 禁兜底）。本模块是前缀
+// 客户端直连 rules 服务（2026-12-15 起 rules 基址派生化：dev
+// http://10.0.2.2:5214 / prod https://lab-rules.xiangru.uk——基址读取见
+// src/config/app-config.ts rulesApiBaseUrl/rulesBaseUrlFor，未配置后端
+// fail-fast 禁兜底）。本模块是前缀
 // 判定的唯一 SSOT，orval fetch mutator 接线统一经 resolveRulesBase 分流。
 //
 // 前缀清单是**具体路径**，禁用 /api/inspection 整段——REQ-2026-044 批②（ADR-0061

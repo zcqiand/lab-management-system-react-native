@@ -13,16 +13,13 @@ import {
 import {createSession} from '../src/session/session';
 import type {CalculationMethod, TechnicalRequirement} from '../src/api/endpoints/model';
 
-if (!process.env.RN_API_BASE_URL) {
-  process.env.RN_API_BASE_URL = 'http://127.0.0.1:5204';
-}
+import {wireTestBackend} from './helpers/test-backend';
+
+wireTestBackend();
 
 // REQ-2026-044 批③：本文件路径全属 rules 域（calculation-methods/
 // technical-requirements），mutator 经 resolveRulesBase 分流后 URL 以 rules base
 // 为锚；缺键即 fail-fast，禁兜底。
-if (!process.env.RN_LAB_RULES_API_URL) {
-  process.env.RN_LAB_RULES_API_URL = 'http://127.0.0.1:5214';
-}
 
 const STAMPS = {createdAt: '2026-11-01T00:00:00Z', updatedAt: '2026-11-01T00:00:00Z'};
 
@@ -110,7 +107,7 @@ fnTest(['M06.F05.I01'], '计算方法列表：对象/参数过滤+鉴权头，�
   expect(result).toHaveLength(1);
   expect(result[0]?.formula).toBe('F = P/A');
   expect(calls.at(-1)?.url).toBe(
-    'http://127.0.0.1:5214/api/calculation-methods?inspectionObjectCode=OBJ-1&inspectionParameterCode=P-1',
+    'http://10.0.2.2:5214/api/calculation-methods?inspectionObjectCode=OBJ-1&inspectionParameterCode=P-1',
   );
   expect((calls.at(-1)?.init?.headers as Record<string, string>).Authorization).toBe(
     'Bearer tok-1',
@@ -129,7 +126,7 @@ fnTest(['M06.F05.I02'], '计算方法详情：复合主键（对象/参数）取
   expect(result.inspectionObjectCode).toBe('OBJ-1');
   expect(result.inspectionParameterCode).toBe('P-1');
   expect(calls.at(-1)?.url).toBe(
-    'http://127.0.0.1:5214/api/calculation-methods/OBJ-1/P-1',
+    'http://10.0.2.2:5214/api/calculation-methods/OBJ-1/P-1',
   );
   expect((calls.at(-1)?.init?.headers as Record<string, string>).Authorization).toBe(
     'Bearer tok-1',
@@ -149,7 +146,7 @@ fnTest(
       algorithmType: 'compressive_strength',
       formula: 'F = P/A',
     });
-    expect(calls.at(-1)?.url).toBe('http://127.0.0.1:5214/api/calculation-methods');
+    expect(calls.at(-1)?.url).toBe('http://10.0.2.2:5214/api/calculation-methods');
     expect(lastBody()).toEqual({
       inspectionObjectCode: 'OBJ-1',
       inspectionParameterCode: 'P-1',
@@ -179,7 +176,7 @@ fnTest(['M06.F06.I01'], '技术要求列表：四维过滤+鉴权头，回显全
   expect(result).toHaveLength(1);
   expect(result[0]?.valueType).toBe('numeric');
   expect(calls.at(-1)?.url).toBe(
-    'http://127.0.0.1:5214/api/technical-requirements?inspectionObjectCode=OBJ-1&inspectionParameterCode=P-1&judgmentStandardCode=STD-1&verificationStatus=draft',
+    'http://10.0.2.2:5214/api/technical-requirements?inspectionObjectCode=OBJ-1&inspectionParameterCode=P-1&judgmentStandardCode=STD-1&verificationStatus=draft',
   );
   expect((calls.at(-1)?.init?.headers as Record<string, string>).Authorization).toBe(
     'Bearer tok-1',
@@ -196,7 +193,7 @@ fnTest(['M06.F06.I02'], '新建/编辑技术要求按钮：编辑走三元复合
 
   await techreq.update('OBJ-1', 'P-1', 'STD-1', {conditions: '标养 28d'});
   expect(calls.at(-1)?.url).toBe(
-    'http://127.0.0.1:5214/api/technical-requirements/OBJ-1/P-1/STD-1',
+    'http://10.0.2.2:5214/api/technical-requirements/OBJ-1/P-1/STD-1',
   );
   expect(lastBody()).toEqual({conditions: '标养 28d'});
 });
@@ -212,7 +209,7 @@ fnTest(['M06.F06.I03'], '创建技术要求：对象/参数/标准必填 + 载�
     valueType: 'numeric',
     minValue: 30,
   });
-  expect(calls.at(-1)?.url).toBe('http://127.0.0.1:5214/api/technical-requirements');
+  expect(calls.at(-1)?.url).toBe('http://10.0.2.2:5214/api/technical-requirements');
   expect(lastBody()).toEqual({
     inspectionObjectCode: 'OBJ-1',
     inspectionParameterCode: 'P-1',
@@ -259,7 +256,7 @@ fnTest(
 
     await techreq.remove('OBJ-1', 'P-1', 'STD-1');
     expect(calls.at(-1)?.url).toBe(
-      'http://127.0.0.1:5214/api/technical-requirements/OBJ-1/P-1/STD-1',
+      'http://10.0.2.2:5214/api/technical-requirements/OBJ-1/P-1/STD-1',
     );
     await expect(techreq.remove('OBJ-X', 'P-X', 'STD-X')).rejects.toThrow(/无此|404/);
   },

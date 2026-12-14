@@ -10,9 +10,9 @@ import {createAuthService} from '../src/features/auth/auth-service';
 import {createSession} from '../src/session/session';
 import type {CurrentUser, LoginResponse, MyTenant} from '../src/api/endpoints/model';
 
-if (!process.env.RN_API_BASE_URL) {
-  process.env.RN_API_BASE_URL = 'http://127.0.0.1:5204';
-}
+import {wireTestBackend} from './helpers/test-backend';
+
+wireTestBackend();
 
 const USER: CurrentUser = {
   id: 'u-1',
@@ -81,7 +81,7 @@ fnTest(['M00.F02.I01'], '切租户：POST 换发 token 对轮换落 session', as
   expect(snap?.refreshToken).toBe('r-2');
   expect(snap?.currentTenantId).toBe('t-other');
   const last = calls.at(-1);
-  expect(last?.url).toBe('http://127.0.0.1:5204/api/auth/switch-tenant');
+  expect(last?.url).toBe('http://10.0.2.2:5204/api/auth/switch-tenant');
   expect(last?.init?.method).toBe('POST');
   expect(JSON.parse(String(last?.init?.body))).toEqual({tenantId: 't-other'});
   expect((last?.init?.headers as Record<string, string>).Authorization).toBe(

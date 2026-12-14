@@ -15,9 +15,9 @@ import {
 import {createSession} from '../src/session/session';
 import type {DashboardStats, SummaryData} from '../src/api/endpoints/model';
 
-if (!process.env.RN_API_BASE_URL) {
-  process.env.RN_API_BASE_URL = 'http://127.0.0.1:5204';
-}
+import {wireTestBackend} from './helpers/test-backend';
+
+wireTestBackend();
 
 interface StubReply {
   status: number;
@@ -113,17 +113,17 @@ fnTest(['M05.F01.I01'], '汇总表查询：参数直传 + ALL 不过滤 + 鉴权
   expect(result.summaryName).toBe('报告汇总');
   expect(result.rows).toHaveLength(2);
   expect(calls.at(-1)?.url).toBe(
-    'http://127.0.0.1:5204/api/summary?categoryCode=CAT-1&dateFrom=2026-11-01&dateTo=2026-11-30',
+    'http://10.0.2.2:5204/api/summary?categoryCode=CAT-1&dateFrom=2026-11-01&dateTo=2026-11-30',
   );
   expect((calls.at(-1)?.init?.headers as Record<string, string>).Authorization).toBe(
     'Bearer tok-1',
   );
 
   await service.getReportSummary({categoryCode: 'ALL'});
-  expect(calls.at(-1)?.url).toBe('http://127.0.0.1:5204/api/summary');
+  expect(calls.at(-1)?.url).toBe('http://10.0.2.2:5204/api/summary');
 
   await service.getReportSummary();
-  expect(calls.at(-1)?.url).toBe('http://127.0.0.1:5204/api/summary');
+  expect(calls.at(-1)?.url).toBe('http://10.0.2.2:5204/api/summary');
 });
 
 fnTest(['M05.F01.I02'], '四基数卡：合同/委托/样品/报告计数派生', async () => {
@@ -161,7 +161,7 @@ fnTest(['M05.F01.I06'], '仪表盘统计：鉴权头 + 全字段回显（三桶�
   const {service} = booted();
 
   const result = await service.getDashboardStats();
-  expect(calls.at(-1)?.url).toBe('http://127.0.0.1:5204/api/summary/stats');
+  expect(calls.at(-1)?.url).toBe('http://10.0.2.2:5204/api/summary/stats');
   expect((calls.at(-1)?.init?.headers as Record<string, string>).Authorization).toBe(
     'Bearer tok-1',
   );

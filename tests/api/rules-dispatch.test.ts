@@ -8,21 +8,16 @@
 import {afterEach, beforeEach, describe, expect, it, jest} from '@jest/globals';
 
 import {customFetch} from '../../src/api/mutator';
+import {apiBaseUrl, rulesApiBaseUrl} from '../../src/config/app-config';
 import {
   RULES_DOMAIN_PREFIXES,
   isRulesDomain,
   resolveRulesBase,
 } from '../../src/api/rules-dispatch';
 
-if (!process.env.RN_LAB_RULES_API_URL) {
-  process.env.RN_LAB_RULES_API_URL = 'http://127.0.0.1:5214';
-}
+import {wireTestBackend} from '../helpers/test-backend';
 
-if (!process.env.RN_API_BASE_URL) {
-  process.env.RN_API_BASE_URL = 'http://127.0.0.1:5204';
-}
-
-const RULES_KEY = 'RN_LAB_RULES_API_URL';
+wireTestBackend();
 
 const RULES_DOMAIN_PATHS = [
   '/api/inspection/specialties',
@@ -42,15 +37,12 @@ const RULES_DOMAIN_PATHS = [
 ];
 
 describe('resolveRulesBase', () => {
-  afterEach(() => {
-    delete process.env[RULES_KEY];
-    process.env[RULES_KEY] = 'http://127.0.0.1:5214';
-  });
+  afterEach(() => {});
 
   it.each(RULES_DOMAIN_PATHS)(
     'routes rules-domain path %s to the rules base url',
     path => {
-      expect(resolveRulesBase(path)).toBe('http://127.0.0.1:5214');
+      expect(resolveRulesBase(path)).toBe('http://10.0.2.2:5214');
     },
   );
 
@@ -98,23 +90,19 @@ describe('customFetch rules 域分流（REQ-2026-044 批③）', () => {
   afterEach(() => {
     (global as {fetch: unknown}).fetch = originalFetch;
     jest.restoreAllMocks();
-    delete process.env[RULES_KEY];
-    process.env[RULES_KEY] = 'http://127.0.0.1:5214';
   });
 
-  it('rules 域路径首参以 RN_LAB_RULES_API_URL 值开头（分流直连）', async () => {
+  it('rules 域路径首参以 rulesApiBaseUrl() 开头（分流直连）', async () => {
     await customFetch('/api/inspection/specialties');
 
     const first = fetchMock.mock.calls[0]?.[0];
-    expect(String(first)).toBe(
-      `${process.env.RN_LAB_RULES_API_URL}/api/inspection/specialties`,
-    );
+    expect(String(first)).toBe(`${rulesApiBaseUrl()}/api/inspection/specialties`);
   });
 
-  it('本栈自留域路径首参以 RN_API_BASE_URL 值开头（分流不误伤）', async () => {
+  it('本栈自留域路径首参以 apiBaseUrl() 开头（分流不误伤）', async () => {
     await customFetch('/api/auth/native-login');
 
     const first = fetchMock.mock.calls[0]?.[0];
-    expect(String(first)).toBe(`${process.env.RN_API_BASE_URL}/api/auth/native-login`);
+    expect(String(first)).toBe(`${apiBaseUrl()}/api/auth/native-login`);
   });
 });

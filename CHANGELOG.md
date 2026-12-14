@@ -4,6 +4,20 @@
 
 ## [Unreleased]
 
+- feat: **运行时后端配置层 + env 烘焙退役（2026-12-15，RN 四功能对齐 android 批 T1）**——
+  七栈注册表 `src/config/backend-registry.ts`（正典镜像 react backend-config.ts，
+  label 与 android BackendSelectorTest 逐字同源；dev 表 10.0.2.2:5201/04/05/06/07/
+  10/11，prod 表 lab-<key>.xiangru.uk 前瞻面）+ `BackendStore`（AsyncStorage 持久化
+  键 backend.selected，陈旧/非法 key 视为未配置并自愈清除——android 静默归一
+  DEFAULT_KEY 不镜像，ADR-0019 优先于规格权威镜像）+ app-config 重接线
+  （setBackendKeyReader 注入口；apiBaseUrl/rulesApiBaseUrl 未配置 throw「后端未配置」，
+  rules 基址派生化 rulesBaseUrlFor(dev 10.0.2.2:5214 / prod lab-rules.xiangru.uk)）；
+  **env 双键 RN_API_BASE_URL/RN_LAB_RULES_API_URL 退役**：babel 内联插件卸载、
+  babel.config.js 回归模板形状、tests/babel-config.test.js 删除、.env.example 重写
+  （零 env 键占位）；13 测试文件守卫块换 tests/helpers/test-backend.ts
+  wireTestBackend()（aspnetcore 测试 key），URL 断言 127.0.0.1→10.0.2.2。
+  jest 159/159（+13 新增），门 L0-L5 全绿。AsyncStorage autolinking 需重编 APK。
+
 - fix: **终审修复波（2026-12-15，全分支 review 6e29168..5f089de 2 Important）**——
   ① babel 门控改真 **caller 键控**（`api.caller(c => c.name === 'metro')`）：原按
   `NODE_ENV === 'test'` 判定两个方向都不对称——jest 被外部设成 production 会误烘焙
