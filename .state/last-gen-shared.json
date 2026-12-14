@@ -1,7 +1,7 @@
 {
-  "api_synced_sha": "4d421910bfccabcadc6964418d37ba28f2c58956",
-  "api_synced_at": "2026-12-13T01:37:07.309Z",
+  "api_synced_sha": "73a6a5139e6fcb5672fde5b022ee7a77a53b248e",
+  "api_synced_at": "2026-12-14T06:51:56.724Z",
   "api_synced_cmd": "gen-shared.ts",
-  "shared_sha": "4d421910bfccabcadc6964418d37ba28f2c58956",
+  "shared_sha": "73a6a5139e6fcb5672fde5b022ee7a77a53b248e",
   "consumer_repo": "lab-management-system-react-native"
 }
