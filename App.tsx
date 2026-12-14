@@ -2,25 +2,62 @@
  * @format
  */
 
-import React, {useState} from 'react';
+import React, {useEffect, useState} from 'react';
 import {Pressable, SafeAreaView, StatusBar, StyleSheet, Text, View} from 'react-native';
 import {createSession} from './src/session/session';
 import {createAuthService, type AuthService} from './src/features/auth/auth-service';
 import {LoginScreen} from './src/features/auth/login-screen';
+import {setBackendKeyReader} from './src/config/app-config';
+import {BackendStore} from './src/config/backend-store';
+import {createAsyncStorageAdapter} from './src/config/async-storage-adapter';
+import {KNOWN_BACKENDS} from './src/config/backend-registry';
+import {ConfigScreen} from './src/features/config/config-screen';
 
 interface AppProps {
   /** 测试注入口：缺省装配真实 session + orval client 链（composition root 不堆业务） */
   authService?: AuthService;
+  /** 测试注入口：缺省装配 AsyncStorage 持久化 store（T2 四态路由） */
+  backendStore?: BackendStore;
 }
 
-// composition root：会话/认证装配 + 会话态切换渲染。业务组件归 src/ 分层。
-// 锚文本（Task 5 Maestro 依赖）：已登录 / 用户: <username> / 登出。
-function App({authService}: AppProps): React.JSX.Element {
-  const [auth] = useState(
-    () => authService ?? createAuthService({session: createSession()}),
+// composition root：会话/认证/后端配置装配 + 四态路由渲染。业务组件归 src/ 分层。
+// 四态 = hydrating / unconfigured / login / home（spec builder check 裁定）。
+// 锚文本（Maestro T8 依赖）：加载中… / 配置 / 保存 / 已登录 / 用户: <username> / 登出。
+function App({authService, backendStore}: AppProps): React.JSX.Element {
+  const [session] = useState(() => createSession());
+  const [auth] = useState(() => authService ?? createAuthService({session}));
+  const [store] = useState(
+    () => backendStore ?? new BackendStore(createAsyncStorageAdapter()),
   );
+  const [hydrated, setHydrated] = useState(false);
+  const [configuredKey, setConfiguredKey] = useState<string | undefined>(undefined);
   const [user, setUser] = useState<{id: string; username: string} | null>(null);
   const [loggingOut, setLoggingOut] = useState(false);
+
+  useEffect(() => {
+    let alive = true;
+
+    (async () => {
+      await store.hydrate();
+      if (!alive) {
+        return;
+      }
+      setBackendKeyReader(() => store.selectedKey);
+      setConfiguredKey(store.selectedKey);
+      setHydrated(true);
+    })();
+
+    return () => {
+      alive = false;
+    };
+  }, [store]);
+
+  const handleSaveConfig = async (key: string): Promise<void> => {
+    await session.clear(); // 保存即清会话——android saveConfig 同款
+    await store.select(key);
+    setBackendKeyReader(() => store.selectedKey);
+    setConfiguredKey(key);
+  };
 
   const handleLogout = async (): Promise<void> => {
     if (loggingOut) {
@@ -35,19 +72,33 @@ function App({authService}: AppProps): React.JSX.Element {
     }
   };
 
+  // 派生路由：hydrating 优先，user 恒为 home，其次按是否已配置分 login/unconfigured。
+  const phase: 'hydrating' | 'unconfigured' | 'login' | 'home' = !hydrated
+    ? 'hydrating'
+    : user
+    ? 'home'
+    : configuredKey !== undefined
+    ? 'login'
+    : 'unconfigured';
+
   return (
     <SafeAreaView style={styles.root}>
       <StatusBar barStyle="dark-content" />
-      {user ? (
+      {phase === 'hydrating' ? (
+        <Text>加载中…</Text>
+      ) : phase === 'unconfigured' ? (
+        <ConfigScreen backends={KNOWN_BACKENDS} onSave={handleSaveConfig} />
+      ) : phase === 'login' ? (
+        <LoginScreen authService={auth} onLoggedIn={setUser} />
+      ) : (
+        /* T3 接线后端切换器 props；T4 user 分支换 HomeScreen */
         <View style={styles.sessionBox}>
           <Text style={styles.title}>已登录</Text>
-          <Text style={styles.hint}>用户: {user.username}</Text>
+          <Text style={styles.hint}>用户: {user?.username}</Text>
           <Pressable style={styles.button} onPress={handleLogout} disabled={loggingOut}>
             <Text style={styles.buttonText}>{loggingOut ? '登出中…' : '登出'}</Text>
           </Pressable>
         </View>
-      ) : (
-        <LoginScreen authService={auth} onLoggedIn={setUser} />
       )}
     </SafeAreaView>
   );
@@ -75,11 +126,11 @@ const styles = StyleSheet.create({
     marginTop: 16,
     backgroundColor: '#2563eb',
     borderRadius: 4,
-    paddingHorizontal: 24,
     paddingVertical: 10,
+    paddingHorizontal: 32,
   },
   buttonText: {
-    color: '#fff',
+    color: '#ffffff',
   },
 });
 

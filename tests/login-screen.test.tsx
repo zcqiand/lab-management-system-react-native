@@ -9,6 +9,7 @@ import React from 'react';
 import {fireEvent, render, waitFor} from '@testing-library/react-native';
 import App from '../App';
 import type {AuthService} from '../src/features/auth/auth-service';
+import {makeBackendStore} from './helpers/test-backend';
 
 function makeAuthService(impl: Partial<AuthService> = {}): AuthService {
   return {
@@ -24,7 +25,9 @@ function makeAuthService(impl: Partial<AuthService> = {}): AuthService {
 describe('登录屏（App 装配面）', () => {
   it('未登录默认渲染登录屏：用户名/密码/登录 可见', async () => {
     const auth = makeAuthService();
-    const screen = await render(<App authService={auth} />);
+    const screen = await render(
+      <App authService={auth} backendStore={await makeBackendStore('aspnetcore')} />,
+    );
 
     expect(screen.getByPlaceholderText('用户名')).toBeTruthy();
     expect(screen.getByPlaceholderText('密码')).toBeTruthy();
@@ -33,7 +36,9 @@ describe('登录屏（App 装配面）', () => {
 
   it('输入 alice/dev123456 登录成功 → 已登录 + 用户: alice', async () => {
     const auth = makeAuthService();
-    const screen = await render(<App authService={auth} />);
+    const screen = await render(
+      <App authService={auth} backendStore={await makeBackendStore('aspnetcore')} />,
+    );
 
     await fireEvent.changeText(screen.getByPlaceholderText('用户名'), 'alice');
     await fireEvent.changeText(screen.getByPlaceholderText('密码'), 'dev123456');
@@ -50,7 +55,9 @@ describe('登录屏（App 装配面）', () => {
     const auth = makeAuthService({
       login: jest.fn().mockRejectedValue(new Error('登录失败')),
     });
-    const screen = await render(<App authService={auth} />);
+    const screen = await render(
+      <App authService={auth} backendStore={await makeBackendStore('aspnetcore')} />,
+    );
 
     await fireEvent.changeText(screen.getByPlaceholderText('用户名'), 'alice');
     await fireEvent.changeText(screen.getByPlaceholderText('密码'), 'dev123456');
@@ -63,7 +70,9 @@ describe('登录屏（App 装配面）', () => {
 
   it('已登录后登出 → 回登录屏', async () => {
     const auth = makeAuthService();
-    const screen = await render(<App authService={auth} />);
+    const screen = await render(
+      <App authService={auth} backendStore={await makeBackendStore('aspnetcore')} />,
+    );
 
     await fireEvent.changeText(screen.getByPlaceholderText('用户名'), 'alice');
     await fireEvent.changeText(screen.getByPlaceholderText('密码'), 'dev123456');
@@ -84,7 +93,9 @@ describe('登录屏（App 装配面）', () => {
           }),
       ),
     });
-    const screen = await render(<App authService={auth} />);
+    const screen = await render(
+      <App authService={auth} backendStore={await makeBackendStore('aspnetcore')} />,
+    );
 
     await fireEvent.changeText(screen.getByPlaceholderText('用户名'), 'alice');
     await fireEvent.changeText(screen.getByPlaceholderText('密码'), 'dev123456');
@@ -106,7 +117,9 @@ describe('登录屏（App 装配面）', () => {
 
   it('空白入参 fail-fast 上屏，不发请求', async () => {
     const auth = makeAuthService();
-    const screen = await render(<App authService={auth} />);
+    const screen = await render(
+      <App authService={auth} backendStore={await makeBackendStore('aspnetcore')} />,
+    );
 
     await fireEvent.press(screen.getByText('登录'));
 
