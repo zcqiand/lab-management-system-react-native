@@ -1,0 +1,87 @@
+/**
+ * 登录屏渲染契约（Task 4，装配面不挂 fn-ID——1.A⑯ 人裁先例，不进 trace 不欠账）。
+ *
+ * 五条锚点全部是 Task 5 Maestro 依赖的可见文本：用户名/密码/登录/已登录/用户: alice/登出。
+ * auth 注入 mock——App 是 composition root，测试经可选 authService prop 注入。
+ * RNTL v14：render/fireEvent 全 async（React 19 并发根），一律 await。
+ */
+import React from 'react';
+import {fireEvent, render, waitFor} from '@testing-library/react-native';
+import App from '../App';
+import type {AuthService} from '../src/features/auth/auth-service';
+
+function makeAuthService(impl: Partial<AuthService> = {}): AuthService {
+  return {
+    login: jest.fn().mockResolvedValue({id: 'u1', username: 'alice'}),
+    me: jest.fn().mockRejectedValue(new Error('本测试未消费 me')),
+    refresh: jest.fn().mockRejectedValue(new Error('本测试未消费 refresh')),
+    switchTenant: jest.fn().mockRejectedValue(new Error('本测试未消费 switchTenant')),
+    logout: jest.fn().mockResolvedValue(undefined),
+    ...impl,
+  };
+}
+
+describe('登录屏（App 装配面）', () => {
+  it('未登录默认渲染登录屏：用户名/密码/登录 可见', async () => {
+    const auth = makeAuthService();
+    const screen = await render(<App authService={auth} />);
+
+    expect(screen.getByPlaceholderText('用户名')).toBeTruthy();
+    expect(screen.getByPlaceholderText('密码')).toBeTruthy();
+    expect(screen.getByText('登录')).toBeTruthy();
+  });
+
+  it('输入 alice/dev123456 登录成功 → 已登录 + 用户: alice', async () => {
+    const auth = makeAuthService();
+    const screen = await render(<App authService={auth} />);
+
+    await fireEvent.changeText(screen.getByPlaceholderText('用户名'), 'alice');
+    await fireEvent.changeText(screen.getByPlaceholderText('密码'), 'dev123456');
+    await fireEvent.press(screen.getByText('登录'));
+
+    await waitFor(() => {
+      expect(screen.getByText('已登录')).toBeTruthy();
+    });
+    expect(screen.getByText('用户: alice')).toBeTruthy();
+    expect(auth.login).toHaveBeenCalledTimes(1);
+  });
+
+  it('登录失败：错误文本原样透出', async () => {
+    const auth = makeAuthService({
+      login: jest.fn().mockRejectedValue(new Error('登录失败')),
+    });
+    const screen = await render(<App authService={auth} />);
+
+    await fireEvent.changeText(screen.getByPlaceholderText('用户名'), 'alice');
+    await fireEvent.changeText(screen.getByPlaceholderText('密码'), 'dev123456');
+    await fireEvent.press(screen.getByText('登录'));
+
+    await waitFor(() => {
+      expect(screen.getByText('登录失败')).toBeTruthy();
+    });
+  });
+
+  it('已登录后登出 → 回登录屏', async () => {
+    const auth = makeAuthService();
+    const screen = await render(<App authService={auth} />);
+
+    await fireEvent.changeText(screen.getByPlaceholderText('用户名'), 'alice');
+    await fireEvent.changeText(screen.getByPlaceholderText('密码'), 'dev123456');
+    await fireEvent.press(screen.getByText('登录'));
+    await waitFor(() => expect(screen.getByText('已登录')).toBeTruthy());
+
+    await fireEvent.press(screen.getByText('登出'));
+    await waitFor(() => expect(screen.getByPlaceholderText('用户名')).toBeTruthy());
+  });
+
+  it('空白入参 fail-fast 上屏，不发请求', async () => {
+    const auth = makeAuthService();
+    const screen = await render(<App authService={auth} />);
+
+    await fireEvent.press(screen.getByText('登录'));
+
+    const message = await waitFor(() => screen.getByText(/不能为空/));
+    expect(message).toBeTruthy();
+    expect(auth.login).not.toHaveBeenCalled();
+  });
+});
