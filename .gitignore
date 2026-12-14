@@ -6,6 +6,13 @@ yarn-error.log
 # Metro
 .metro-health-check*
 
+# android 构建产物（可再生，_work 纪律同款）；工程面本体（源文件/wrapper/keystore）入库
+android/.gradle/
+android/app/build/
+android/app/.cxx/
+android/build/
+android/local.properties
+
 # testing
 /coverage
 
