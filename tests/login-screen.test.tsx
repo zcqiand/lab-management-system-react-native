@@ -74,6 +74,36 @@ describe('登录屏（App 装配面）', () => {
     await waitFor(() => expect(screen.getByPlaceholderText('用户名')).toBeTruthy());
   });
 
+  it('登出进行中：登出中… 可见且不重复触发登出', async () => {
+    let resolveLogout: () => void = () => undefined;
+    const auth = makeAuthService({
+      logout: jest.fn(
+        () =>
+          new Promise<void>(resolve => {
+            resolveLogout = resolve;
+          }),
+      ),
+    });
+    const screen = await render(<App authService={auth} />);
+
+    await fireEvent.changeText(screen.getByPlaceholderText('用户名'), 'alice');
+    await fireEvent.changeText(screen.getByPlaceholderText('密码'), 'dev123456');
+    await fireEvent.press(screen.getByText('登录'));
+    await waitFor(() => expect(screen.getByText('已登录')).toBeTruthy());
+
+    // pending promise 期间 fireEvent.press 不落定（v14 act 等 handler 链）——
+    // 先派发不 await，断言 busy 态，再放行 promise 收尾。
+    const pressLogout = fireEvent.press(screen.getByText('登出'));
+    await waitFor(() => expect(screen.getByText('登出中…')).toBeTruthy());
+
+    await fireEvent.press(screen.getByText('登出中…')); // RNTL 不查 disabled——handler 自身守卫兜底
+    expect(auth.logout).toHaveBeenCalledTimes(1);
+
+    resolveLogout();
+    await pressLogout;
+    await waitFor(() => expect(screen.getByPlaceholderText('用户名')).toBeTruthy());
+  }, 15000);
+
   it('空白入参 fail-fast 上屏，不发请求', async () => {
     const auth = makeAuthService();
     const screen = await render(<App authService={auth} />);

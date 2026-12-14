@@ -20,12 +20,18 @@ function App({authService}: AppProps): React.JSX.Element {
     () => authService ?? createAuthService({session: createSession()}),
   );
   const [user, setUser] = useState<{id: string; username: string} | null>(null);
+  const [loggingOut, setLoggingOut] = useState(false);
 
   const handleLogout = async (): Promise<void> => {
+    if (loggingOut) {
+      return; // 防重：登出 promise 未决期间重复触发直接忽略
+    }
+    setLoggingOut(true);
     try {
       await auth.logout();
     } finally {
       setUser(null); // 网络失败也要回登录屏——本地会话不残留（同 auth-service 纪律）
+      setLoggingOut(false);
     }
   };
 
@@ -36,8 +42,8 @@ function App({authService}: AppProps): React.JSX.Element {
         <View style={styles.sessionBox}>
           <Text style={styles.title}>已登录</Text>
           <Text style={styles.hint}>用户: {user.username}</Text>
-          <Pressable style={styles.button} onPress={handleLogout}>
-            <Text style={styles.buttonText}>登出</Text>
+          <Pressable style={styles.button} onPress={handleLogout} disabled={loggingOut}>
+            <Text style={styles.buttonText}>{loggingOut ? '登出中…' : '登出'}</Text>
           </Pressable>
         </View>
       ) : (

@@ -31,7 +31,7 @@ curl http://127.0.0.1:5101/api/health   # saas nextjs
 - 凭据=saas IdP dev 凭据 `alice / dev123456`（saas_dev seed）；登录 429 = saas lockout
   雪崩指纹，等冷却重试，禁连续撞。
 - rules(5214) 本 flow 不触（M06 数据面后续切片直连），链路探活可顺带
-  `curl http://127.0.0.1:5214/api/health`。
+  `curl http://127.0.0.1:5214/healthz`（rules 家族契约是 `/healthz`，`/api/health` 404 别疑死）。
 
 ## ② 模拟器与 APK
 
@@ -60,6 +60,9 @@ npx react-native start --port 8081 --reset-cache
 - **env 烘焙靠 babel 插件（编译期）**，metro transform cache key 不含运行时 env——
   **`--reset-cache` 必带**，否则吃旧缓存（undefined 版 app-config → 打开即报
   「RN_API_BASE_URL 未设置」，指纹在册）。
+- 烘焙门控按 **babel caller**（metro 才内联，jest/babel-jest 不内联）——shell 里的
+  `NODE_ENV` 与烘焙无关（2026-12-15 修复：原按 NODE_ENV 键控，test 污染 shell 起
+  metro 会静默漏烘焙）。
 - 模拟器侧 app 经 `adb reverse` 走 `10.0.2.2:8081` 拉 bundle。
 
 ## ④ Maestro 一键

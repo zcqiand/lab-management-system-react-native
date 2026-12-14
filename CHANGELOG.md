@@ -4,6 +4,20 @@
 
 ## [Unreleased]
 
+- fix: **终审修复波（2026-12-15，全分支 review 6e29168..5f089de 2 Important）**——
+  ① babel 门控改真 **caller 键控**（`api.caller(c => c.name === 'metro')`）：原按
+  `NODE_ENV === 'test'` 判定两个方向都不对称——jest 被外部设成 production 会误烘焙
+  （app-config fail-fast 测试变死代码）、NODE_ENV=test 污染 shell 起 metro 会静默
+  漏烘焙（2026-12-12 家族实付形态）。探针=`@babel/core transformSync` 直调 +
+  **`jest.resetModules()` 每次强制新鲜加载**（babel 对 config 文件求值有进程内缓存，
+  不重置则 object 形态配置只读一次 NODE_ENV，红灯方向 2 会被缓存假过）；
+  **`api.cache(false)` 与 `api.caller()` 互斥**（"Caching has already been
+  configured"），caller 本身即缓存键。② 登出 busy 防重：`loggingOut` 态 + disabled +
+  「登出中…」+ handler 首行守卫。**测试指纹：pending promise 未决期间
+  `await fireEvent.press` 永不落定（v14 act 等 handler 链）——先派发不 await，
+  waitFor 断言 busy 态，resolve 后再 await press promise**。附 SOP 修正（rules 探活
+  路径 `/api/health`→`/healthz`）。门 L0-L5 全绿，jest 146/146。
+
 - feat: **native 工程面 + env 烘焙 + Maestro 首航（2026-12-14~15，SDD 六任务批收官）**——
   android/ native 工程面补挂（throwaway init 0.88.1 拷入，applicationId
   `io.xr.labmanagement.rn` 与 Kotlin 包名 com.rnsurfacegen 分离，am start 需全类路径
