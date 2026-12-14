@@ -1,7 +1,7 @@
 /**
  * rules 域直连前缀判定（REQ-2026-044 批③）。
  *
- * 前缀清单转录自 react 仓 e625725 终态（批② 全集）；用例覆盖 13 条 rules 域
+ * 前缀清单转录自 react 仓 e625725 终态（批② 全集）；用例覆盖 14 条 rules 域
  * 代表路径命中 + 本栈自留域（auth/receipts/contracts）不命中。Task 2 的
  * mutator 消费 resolveRulesBase 分流 baseURL。
  */
@@ -30,6 +30,7 @@ const RULES_DOMAIN_PATHS = [
   '/api/inspection/parameters',
   '/api/inspection/standards',
   '/api/inspection/links/object-parameter',
+  '/api/inspection/links/object-standard',
   '/api/inspection/links/specialty-object',
   '/api/calculation-methods',
   '/api/technical-requirements',
@@ -62,16 +63,26 @@ describe('resolveRulesBase', () => {
 });
 
 describe('isRulesDomain', () => {
-  it('matches every declared rules-domain prefix', () => {
-    for (const prefix of RULES_DOMAIN_PREFIXES) {
-      expect(isRulesDomain(prefix)).toBe(true);
-    }
+  it.each(RULES_DOMAIN_PATHS)('matches rules-domain path %s', path => {
+    expect(isRulesDomain(path)).toBe(true);
+  });
+
+  it.each(['/api/auth/native-login', '/api/receipts', '/api/contracts'])(
+    'rejects stack-local path %s',
+    path => {
+      expect(isRulesDomain(path)).toBe(false);
+    },
+  );
+
+  it('declared prefix list has no duplicates', () => {
+    expect(new Set(RULES_DOMAIN_PREFIXES).size).toBe(RULES_DOMAIN_PREFIXES.length);
   });
 });
 
 describe('customFetch rules 域分流（REQ-2026-044 批③）', () => {
   const fetchMock =
     jest.fn<(input: RequestInfo | URL, init?: RequestInit) => Promise<Response>>();
+  const originalFetch = (global as {fetch: unknown}).fetch;
 
   beforeEach(() => {
     fetchMock.mockReset();
@@ -85,6 +96,7 @@ describe('customFetch rules 域分流（REQ-2026-044 批③）', () => {
   });
 
   afterEach(() => {
+    (global as {fetch: unknown}).fetch = originalFetch;
     jest.restoreAllMocks();
     delete process.env[RULES_KEY];
     process.env[RULES_KEY] = 'http://127.0.0.1:5214';
@@ -97,13 +109,12 @@ describe('customFetch rules 域分流（REQ-2026-044 批③）', () => {
     expect(String(first)).toBe(
       `${process.env.RN_LAB_RULES_API_URL}/api/inspection/specialties`,
     );
-    expect(String(first).startsWith(process.env.RN_LAB_RULES_API_URL ?? '')).toBe(true);
   });
 
   it('本栈自留域路径首参以 RN_API_BASE_URL 值开头（分流不误伤）', async () => {
     await customFetch('/api/auth/native-login');
 
     const first = fetchMock.mock.calls[0]?.[0];
-    expect(String(first).startsWith(process.env.RN_API_BASE_URL ?? '')).toBe(true);
+    expect(String(first)).toBe(`${process.env.RN_API_BASE_URL}/api/auth/native-login`);
   });
 });
