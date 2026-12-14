@@ -2,8 +2,9 @@
   "schema": 1,
   "project": "lab-management-system RN 侧全功能同步",
   "updated_at": "2026-12-14",
-  "current_task": "REQ-2026-044 批② 树镜像 descope 落盘收口",
+  "current_task": "REQ-2026-044 批③ RN 直连 rules 收官（文档收官）",
   "done": [
+    "REQ-2026-044 批③ RN 直连 rules 落地（2026-12-14）：commit 链 8feb2a3（rules-dispatch SSOT + rulesApiBaseUrl fail-fast）→ 64946e7（mutator 分流接线，鉴权零改动直传）→ 480538d（orval 双源 labRules entry，regen 端点零 diff byte-identical）；gate L0-L5 exit 0（2026-12-14 在册）+ jest 14 suites / 120 tests 全绿 + trace.json 零 diff；文档收官（CHANGELOG [Unreleased] 批③条 + 本账 + shared REQ §6 批③ RN 项执行记录）",
     "批② 树镜像 descope 55 行落盘（byte-equal 验讫）",
     "REQ-2026-033（c7133ef）：登录链四 ID 首片",
     "L-T1（6c64f62）：switchTenant 消费 + applySwitchTenant；3 锚；gate 38 条目",

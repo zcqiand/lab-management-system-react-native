@@ -4,6 +4,12 @@
 
 ## [Unreleased]
 
+- docs: **REQ-2026-044 批③ RN 直连落地收官（2026-12-14）**——react-native 消费面直连
+  rules 三 commit 链：8feb2a3（rules 域前缀判定 SSOT + rulesApiBaseUrl fail-fast）→
+  64946e7（mutator 分流一行接线，鉴权零改动直传）→ 480538d（orval 双源 labRules entry，
+  regen 端点零 diff byte-identical）。批② 树镜像 55 行已废弃语义不变（数据层切换，
+  非语义变更），挂账批③ 清账。门 L0-L5 exit 0（2026-12-14 在册）+ jest 14 suites /
+  120 tests 全绿 + trace.json 零 diff。
 - docs(tree): **树镜像 descope——M06 F01-F10 + M04 F06-F09 55 镜像行翻已废弃（REQ-2026-044 批② sibling 同步批，ADR-0061 人裁凭证，2026-12-14）**——确定性变换脚本产 candidate+patch 文摘（suite _work/descope-transform.py），模型只做转录式小步 Edit（每段提案→--approve→单次 Edit，禁整文件单发 Write），byte-equal 终验；本仓措辞：消费面直连 rules 迁移挂账批③（本仓批② 未落地）。
 - 同步契约镜像——四码表 tenantId 摘键 + models 中文 @doc 补齐（shared 8546aa6..4d42191 随批）
 - 消费面陈旧字段清（regen 后 L3 收绿）：tests/fixtures 与 admin-service/dictionary-service
