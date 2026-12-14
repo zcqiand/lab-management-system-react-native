@@ -4,6 +4,7 @@
 
 ## [Unreleased]
 
+- docs(tree): **树镜像 descope——M06 F01-F10 + M04 F06-F09 55 镜像行翻已废弃（REQ-2026-044 批② sibling 同步批，ADR-0061 人裁凭证，2026-12-14）**——确定性变换脚本产 candidate+patch 文摘（suite _work/descope-transform.py），模型只做转录式小步 Edit（每段提案→--approve→单次 Edit，禁整文件单发 Write），byte-equal 终验；本仓措辞：消费面直连 rules 迁移挂账批③（本仓批② 未落地）。
 - 同步契约镜像——四码表 tenantId 摘键 + models 中文 @doc 补齐（shared 8546aa6..4d42191 随批）
 - 消费面陈旧字段清（regen 后 L3 收绿）：tests/fixtures 与 admin-service/dictionary-service
   必填守卫对齐生成契约退役面——四码表 tenantId、TechnicalRequirement tenantId、

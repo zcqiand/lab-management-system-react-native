@@ -1,8 +1,10 @@
 {
   "schema": 1,
   "project": "lab-management-system RN 侧全功能同步",
-  "current_task": "REQ-2026-037 GA 翻转批次完成（人工验收通过 2026-11-04）——6 模块行+124 F/I 行已上线，16 UI 行退回开发中随 native 工程面；REQ 状态→已上线",
+  "updated_at": "2026-12-14",
+  "current_task": "REQ-2026-044 批② 树镜像 descope 落盘收口",
   "done": [
+    "批② 树镜像 descope 55 行落盘（byte-equal 验讫）",
     "REQ-2026-033（c7133ef）：登录链四 ID 首片",
     "L-T1（6c64f62）：switchTenant 消费 + applySwitchTenant；3 锚；gate 38 条目",
     "L-T2（82ee1b9+a631f65）：contracts 五 op + contract-view；6 锚；gate 43 条目",
