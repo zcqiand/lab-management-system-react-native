@@ -4,6 +4,27 @@
 
 ## [Unreleased]
 
+- feat: **native 工程面 + env 烘焙 + Maestro 首航（2026-12-14~15，SDD 六任务批收官）**——
+  android/ native 工程面补挂（throwaway init 0.88.1 拷入，applicationId
+  `io.xr.labmanagement.rn` 与 Kotlin 包名 com.rnsurfacegen 分离，am start 需全类路径
+  `io.xr.labmanagement.rn/com.rnsurfacegen.MainActivity`）→ 首航 assembleDebug exit 0
+  （122MB APK）；env 编译期烘焙（babel caller 限定 metro，include 白名单双键
+  RN_API_BASE_URL/RN_LAB_RULES_API_URL，jest 面 fail-fast 语义不变）；登录屏首个真 UI
+  （TDD 红先，RNTL v14 react19 线，装配面不挂 fn-ID——1.A⑯ 先例）；Maestro
+  login-smoke 正件 + docs/manual-test.md SOP + 首航全绿（模拟器/Metro/两跳后端真链：
+  5204 代理→5101 IdP，alice 真登录+登出回环）。**四指纹**：① babel caller 限定
+  （NODE_ENV=test 短路 + include 白名单，禁全量 env 内联）；② bundle grep 终验
+  **metro transform cache key 不含 babel 运行时读的 env——bundle:android 固化
+  --reset-cache**（无 env 门跑缓存 undefined 版 app-config 污染烘焙）；③ RTL react19
+  线 **render/fireEvent 全 async 必 await**（overlap act 丢更新）；④ Maestro RN 首航
+  配方（冷启动 60s wait / Gboard hideKeyboard 双字段 / aspnetcore health 裸路径
+  `/health`）。JDK 17 钉版（RN gradle-plugin jvmToolchain(17)，与 android 21/flutter
+  bytecode-17 区分）；D 盘 gradle-home + init.d aliyun 镜像前置（JVM 不认 HTTP_PROXY）。
+  门 L0-L5 全绿各任务收账。**兄弟仓同步清单**：saas-identity-platform-react-native
+  同形状回放（applicationId `io.xr.saasidentity.rn`、flow 锚文本同构、凭据同
+  alice/dev123456、后端链换 saas 槽 5104/5101；JDK 17 + 腾讯云 wrapper + init.d env
+  三件套照抄）——挂账待批。
+
 - chore(orval): **labRules entry 退役——M06/M04 SSOT 回归 shared 全量 spec（REQ-2026-044 批④ ADR-0062，2026-12-14）**——shared `6b5b6a4` 全量 spec 复活 M06/M04 面，主 api entry 直吃全量 spec 重新覆盖 8 个 M06/M04 tag 目录（endpoints 零 diff 实证）；`orval.config.ts` 摘 labRules entry（其源 rules 仓 generated/openapi/openapi.yaml 随批④ SSOT 回归已物理删除）。**M06→rules 调用地址分流不变**：transport 层 rules-dispatch（mutator 按路径前缀分流，`src/api/rules-dispatch.ts` SSOT，批③ 已落）对生成面无感知。`.state/last-gen-shared.json` marker 推进 `6b5b6a4`。gate L0-L5 全绿。**兄弟仓同步清单**：lab-react（2e0d031）/ lab-vue（20881f4）/ lab-angular（4f606b1）/ lab-nextjs 同形状同批；swift/android/harmonyos 消费全量 spec 零 diff 不进本波。
 
 - docs: **REQ-2026-044 批③ RN 直连落地收官（2026-12-14）**——react-native 消费面直连
