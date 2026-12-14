@@ -36,36 +36,10 @@ export default defineConfig({
       },
     },
   },
-  // REQ-2026-044 批②③（ADR-0061 2026-12-13 人裁）：M06/M04 域 SSOT 迁 rules 仓，
-  // 生成源切换双 entry——本 entry 后跑（clean 只挂 api entry，本 entry 追加写），
-  // 产出 8 个 M06/M04 tag 目录（inspection-dictionary/inspection-catalog/
-  // technical-requirements/calculation-methods/report-names/param-interfaces/
-  // report-name-interfaces/calc），tag/operationId 与旧 shared 生成物同形状，
-  // 业务 import 零改动。两 entry 唯一 schema 名碰撞 ErrorResponse 字节全等（已验）。
-  // rules 仓名直接字面量（非 -react-native 后缀推导——先例如此）；filters 照 react 仓
-  // 先例防御性排除 frontend-bind-meta（rules yaml 现仅 8 tag，实为 no-op）。
-  labRules: {
-    input: {
-      target: resolve(
-        root,
-        '..',
-        'lab-management-system-rules',
-        'generated/openapi/openapi.yaml',
-      ),
-      filters: {
-        mode: 'exclude',
-        tags: ['frontend-bind-meta'],
-      },
-    },
-    output: {
-      mode: 'tags-split',
-      target: './src/api/endpoints',
-      schemas: './src/api/endpoints/model',
-      client: 'fetch',
-      override: {
-        useDates: false,
-        mutator: {path: './src/api/mutator.ts', name: 'customFetch'},
-      },
-    },
-  },
+  // REQ-2026-044 批④（ADR-0062 SSOT 回归 shared）：labRules entry 退役——批④ 后
+  // shared 全量 spec 复活 M06/M04 面，主 api entry 直吃全量 spec 重新覆盖 8 个
+  // M06/M04 tag 目录（形状≡批② 前，批② 双 entry regen 零 diff 先例）；labRules
+  // entry 原源（rules 仓 generated/openapi/openapi.yaml）随批④ SSOT 回归已物理删除。
+  // M06→rules 调用地址分流不变：transport 层 rules-dispatch（mutator 按
+  // 路径前缀分流，src/api/rules-dispatch.ts SSOT）对生成面无感知。
 });

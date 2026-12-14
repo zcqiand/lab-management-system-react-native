@@ -4,6 +4,8 @@
 
 ## [Unreleased]
 
+- chore(orval): **labRules entry 退役——M06/M04 SSOT 回归 shared 全量 spec（REQ-2026-044 批④ ADR-0062，2026-12-14）**——shared `6b5b6a4` 全量 spec 复活 M06/M04 面，主 api entry 直吃全量 spec 重新覆盖 8 个 M06/M04 tag 目录（endpoints 零 diff 实证）；`orval.config.ts` 摘 labRules entry（其源 rules 仓 generated/openapi/openapi.yaml 随批④ SSOT 回归已物理删除）。**M06→rules 调用地址分流不变**：transport 层 rules-dispatch（mutator 按路径前缀分流，`src/api/rules-dispatch.ts` SSOT，批③ 已落）对生成面无感知。`.state/last-gen-shared.json` marker 推进 `6b5b6a4`。gate L0-L5 全绿。**兄弟仓同步清单**：lab-react（2e0d031）/ lab-vue（20881f4）/ lab-angular（4f606b1）/ lab-nextjs 同形状同批；swift/android/harmonyos 消费全量 spec 零 diff 不进本波。
+
 - docs: **REQ-2026-044 批③ RN 直连落地收官（2026-12-14）**——react-native 消费面直连
   rules 三 commit 链：8feb2a3（rules 域前缀判定 SSOT + rulesApiBaseUrl fail-fast）→
   64946e7（mutator 分流一行接线，鉴权零改动直传）→ 480538d（orval 双源 labRules entry，
