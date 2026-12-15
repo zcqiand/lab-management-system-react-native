@@ -98,6 +98,113 @@ describe('接样列表屏（T5）', () => {
   });
 });
 
+describe('接样列表批量操作（android ReceiptsActSection 转录，REQ-2026-045 挂账批 A）', () => {
+  function makeListService(over: Partial<ReceiptService> = {}): ReceiptService {
+    return makeService({
+      listReceipts: jest.fn().mockResolvedValue({
+        items: [
+          makeReceipt({id: 'r1'}),
+          makeReceipt({id: 'r2', commissionCode: 'WT-2026-0801-02'}),
+        ],
+        page: 1,
+        pageSize: 20,
+        total: 2,
+      }),
+      ...over,
+    });
+  }
+
+  fnTest(
+    ['M03.F01.I01'],
+    '批量提交：勾选两行 → 已选 2 单 → 提交 → actReceiving({ids,action:submit}) → 重查+选区清',
+    async () => {
+      const service = makeListService({
+        actReceiving: jest.fn().mockResolvedValue([
+          {id: 'r1', ok: true},
+          {id: 'r2', ok: true},
+        ]),
+      });
+      const screen = await render(
+        <ReceiptsListScreen
+          service={service}
+          onBack={jest.fn()}
+          onOpenDetail={jest.fn()}
+          onNew={jest.fn()}
+        />,
+      );
+
+      await waitFor(() => {
+        expect(screen.getByText('已选 0 单')).toBeTruthy();
+      });
+      await fireEvent.press(screen.getByTestId('receipt-check-r1'));
+      await fireEvent.press(screen.getByTestId('receipt-check-r2'));
+      await waitFor(() => {
+        expect(screen.getByText('已选 2 单')).toBeTruthy();
+      });
+
+      await fireEvent.press(screen.getByText('提交'));
+      await waitFor(() => {
+        expect(service.actReceiving).toHaveBeenCalledWith({
+          ids: ['r1', 'r2'],
+          action: 'submit',
+        });
+        expect(service.listReceipts).toHaveBeenCalledTimes(2); // 动作后重查
+        expect(screen.getByText('已选 0 单')).toBeTruthy(); // 选区清（android selected.clear 同构）
+      });
+    },
+  );
+
+  it('批量提交部分失败：失败单逐条红字上屏，选区仍清（android 拼接同构，装配面）', async () => {
+    const service = makeListService({
+      actReceiving: jest.fn().mockResolvedValue([
+        {id: 'r1', ok: true},
+        {id: 'r2', ok: false, message: '状态不允许'},
+      ]),
+    });
+    const screen = await render(
+      <ReceiptsListScreen
+        service={service}
+        onBack={jest.fn()}
+        onOpenDetail={jest.fn()}
+        onNew={jest.fn()}
+      />,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('已选 0 单')).toBeTruthy();
+    });
+    await fireEvent.press(screen.getByTestId('receipt-check-r1'));
+    await fireEvent.press(screen.getByTestId('receipt-check-r2'));
+    await waitFor(() => {
+      expect(screen.getByText('已选 2 单')).toBeTruthy();
+    });
+
+    await fireEvent.press(screen.getByText('提交'));
+    await waitFor(() => {
+      expect(screen.getByText('r2：状态不允许')).toBeTruthy();
+      expect(screen.getByText('已选 0 单')).toBeTruthy(); // API 成功即清选区，部分失败不例外
+    });
+  });
+
+  it('空选区提交不触发 actReceiving（handler 守卫兜底，装配面）', async () => {
+    const service = makeListService();
+    const screen = await render(
+      <ReceiptsListScreen
+        service={service}
+        onBack={jest.fn()}
+        onOpenDetail={jest.fn()}
+        onNew={jest.fn()}
+      />,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('已选 0 单')).toBeTruthy();
+    });
+    await fireEvent.press(screen.getByText('提交'));
+    expect(service.actReceiving).not.toHaveBeenCalled();
+  });
+});
+
 describe('接样详情屏（T5）', () => {
   fnTest(['M03.F01.I02', 'M03.F01.I06'], '聚合渲染全字段 + 流程历史 2 条', async () => {
     const service = makeService();

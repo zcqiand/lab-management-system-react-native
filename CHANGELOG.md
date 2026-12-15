@@ -4,6 +4,19 @@
 
 ## [Unreleased]
 
+- feat: **批量操作转录（2026-12-15，REQ-2026-045 挂账批 A——android 队列批量动作批对齐）**——
+  共享 `src/features/shared/batch-act-section.tsx`（android ReceiptsActSection +
+  ReceiptsActBar + BatchActReasonDialog 逐字转录）：逐动作按钮（BatchAction(action,label,
+  needsReason) 同构），needsReason 先弹确认弹窗（确认${label}/动作：/单数：N/退回理由/
+  执行中…）再一次全量选区 perform；逐单业务失败拼接红字不 throw 不吞
+  （`${id}：${message ?? '操作失败'}` join '；' 全角正典）；API 成功即回填+清选区
+  （部分失败不例外）；异常只上红字不回填；空选/未决 handler 守卫兜底（RNTL 不查 disabled）。
+  接样列表屏补选区（receipt-check-{id} ☑/☐）+ 操作条挂 actReceiving 缝（已选 N 单 + 提交）；
+  分配队列屏既有选区接操作条挂 actAssigning 缝，双按钮组 提交/退回带理由（android
+  AssignQueueActSection「换 act 缝即用」同款）。jest 228/228（24 suites，+5 批量段：
+  批量提交收尾/部分失败红字/空选守卫/队列批量提交/批量退回带理由），门 L0-L5 全绿。
+  行文本形状不变（WT-… · 混凝土，Maestro feature-smoke + App 接线锚依赖）。
+
 - fix: **终审 deferred minors 清偿（2026-12-15，⑦⑧ 两项）**——
   ⑧ **切换租户失败静默**（真缺陷，TDD 红先）：App.handleSwitchTenant 的 rejection 原为
   unhandled promise（Home onPress 语句式派发不回灌）——HomeScreen 收口内联上屏

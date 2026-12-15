@@ -1,14 +1,18 @@
 /**
  * 接样列表屏（T5，android ReceiptListScreens.kt 同构）。
  * pin 接样中环节（flowStatus: 'receiving'——接样工作面只看本阶段单据）；
- * 行 = 委托编号 · 检测类别 + 环节标签后缀；顶栏「新建接样」入口（android FAB 语义）。
- * 锚文本（Maestro T8 依赖）：接样单 / 新建接样 / 加载中…。
+ * 行 = 勾选框 + 委托编号 · 检测类别 + 环节标签后缀；批量操作条（android ReceiptsActSection
+ * 转录：已选 N 单 + 提交，提交无理由）挂 actReceiving 缝；
+ * 顶栏「新建接样」入口（android FAB 语义）。
+ * 锚文本（Maestro T8 依赖）：接样单 / 新建接样 / 加载中… / 已选 N 单 / 提交。
  * 装配面不挂 fn-ID；业务行为由 tests/receipts-screens.test.tsx fnTest 覆盖。
  */
 import React, {useEffect, useState} from 'react';
 import {Pressable, ScrollView, StyleSheet, Text, View} from 'react-native';
 import type {ReceiptService} from './receipt-service';
+import {BatchActSection} from '../shared/batch-act-section';
 import {flowStageLabel} from '../shared/flow-status';
+import {FlowAction} from '../../api/endpoints/model';
 
 interface ReceiptsListScreenProps {
   service: ReceiptService;
@@ -28,6 +32,9 @@ export function ReceiptsListScreen({
     Awaited<ReturnType<ReceiptService['listReceipts']>>['items'] | null
   >(null);
   const [error, setError] = useState<string | null>(null);
+  const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
+  /** 动作成功后重查（android listVm.apply 语义取 RN 既有回读形状） */
+  const [reload, setReload] = useState(0);
 
   useEffect(() => {
     let alive = true;
@@ -48,7 +55,7 @@ export function ReceiptsListScreen({
     return () => {
       alive = false;
     };
-  }, [service]);
+  }, [service, reload]);
 
   return (
     <ScrollView style={styles.root} contentContainerStyle={styles.content}>
@@ -65,15 +72,44 @@ export function ReceiptsListScreen({
       {error ? <Text style={styles.error}>{error}</Text> : null}
       {!error && items === null ? <Text>加载中…</Text> : null}
       {items !== null && items.length === 0 ? <Text>暂无接样单</Text> : null}
+      {items !== null ? (
+        <BatchActSection
+          actions={[{action: FlowAction.submit, label: '提交', needsReason: false}]}
+          selectedIds={[...selected]}
+          act={input => service.actReceiving(input)}
+          onApplied={() => {
+            setSelected(new Set()); // API 成功即清选区（部分失败不例外，android 同构）
+            setReload(n => n + 1); // 清单重查
+          }}
+        />
+      ) : null}
       {items?.map(r => (
-        <Pressable
-          key={r.id}
-          style={styles.row}
-          testID={`receipt-row-${r.id}`}
-          onPress={() => onOpenDetail(r.id)}>
-          <Text style={styles.rowMain}>{`${r.commissionCode} · ${r.testCategory}`}</Text>
-          <Text style={styles.rowStage}>{flowStageLabel(r.flowStatus)}</Text>
-        </Pressable>
+        <View key={r.id} style={styles.row}>
+          <Pressable
+            testID={`receipt-check-${r.id}`}
+            style={styles.checkbox}
+            onPress={() => {
+              setSelected(prev => {
+                const next = new Set(prev);
+                if (next.has(r.id)) {
+                  next.delete(r.id);
+                } else {
+                  next.add(r.id);
+                }
+                return next;
+              });
+            }}>
+            <Text style={styles.checkboxText}>{selected.has(r.id) ? '☑' : '☐'}</Text>
+          </Pressable>
+          <Pressable
+            style={styles.rowBody}
+            testID={`receipt-row-${r.id}`}
+            onPress={() => onOpenDetail(r.id)}>
+            <Text
+              style={styles.rowMain}>{`${r.commissionCode} · ${r.testCategory}`}</Text>
+            <Text style={styles.rowStage}>{flowStageLabel(r.flowStatus)}</Text>
+          </Pressable>
+        </View>
       ))}
     </ScrollView>
   );
@@ -120,10 +156,25 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   row: {
+    flexDirection: 'row',
+    alignItems: 'center',
     backgroundColor: '#ffffff',
     borderRadius: 8,
-    padding: 14,
+    padding: 12,
     marginBottom: 8,
+  },
+  checkbox: {
+    width: 32,
+    height: 32,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  checkboxText: {
+    fontSize: 18,
+  },
+  rowBody: {
+    flex: 1,
+    marginLeft: 4,
   },
   rowMain: {
     fontSize: 15,

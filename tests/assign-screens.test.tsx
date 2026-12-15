@@ -138,6 +138,112 @@ describe('任务分配队列（T6）', () => {
   });
 });
 
+describe('队列批量操作（android 队列按钮组转录：提交无理由 + 退回带理由，REQ-2026-045 挂账批 A）', () => {
+  function makeQueueService(over: Partial<ReceiptService> = {}): ReceiptService {
+    return makeService({
+      listReceipts: jest.fn().mockResolvedValue({
+        items: [
+          makeAssigneeReceipt({id: 'r1'}),
+          makeAssigneeReceipt({id: 'r2', commissionCode: 'WT-2026-0801-02'}),
+        ],
+        page: 1,
+        pageSize: 20,
+        total: 2,
+      }),
+      ...over,
+    });
+  }
+
+  fnTest(
+    ['M03.F02.I05'],
+    '批量提交：勾选两行 → 提交 → actAssigning({ids,action:submit}) → 重查+选区清',
+    async () => {
+      const service = makeQueueService({
+        actAssigning: jest.fn().mockResolvedValue([
+          {id: 'r1', ok: true},
+          {id: 'r2', ok: true},
+        ]),
+      });
+      const screen = await render(
+        <AssignQueueScreen
+          service={service}
+          onBack={jest.fn()}
+          onOpenDetail={jest.fn()}
+        />,
+      );
+
+      await waitFor(() => {
+        expect(screen.getByText('已选 0 单')).toBeTruthy();
+      });
+      await fireEvent.press(screen.getByTestId('assign-check-r1'));
+      await fireEvent.press(screen.getByTestId('assign-check-r2'));
+      await waitFor(() => {
+        expect(screen.getByText('已选 2 单')).toBeTruthy();
+      });
+
+      await fireEvent.press(screen.getByText('提交'));
+      await waitFor(() => {
+        expect(service.actAssigning).toHaveBeenCalledWith({
+          ids: ['r1', 'r2'],
+          action: 'submit',
+        });
+        expect(service.listReceipts).toHaveBeenCalledTimes(2); // 动作后重查
+        expect(screen.getByText('已选 0 单')).toBeTruthy(); // 选区清（android selected.clear 同构）
+      });
+    },
+  );
+
+  fnTest(
+    ['M03.F02.I05'],
+    '批量退回：退回 → 确认退回弹窗（动作：退回 / 单数：2）→ 理由 → 确认 → actAssigning({ids,action:return,reason})',
+    async () => {
+      const service = makeQueueService({
+        actAssigning: jest.fn().mockResolvedValue([
+          {id: 'r1', ok: true},
+          {id: 'r2', ok: true},
+        ]),
+      });
+      const screen = await render(
+        <AssignQueueScreen
+          service={service}
+          onBack={jest.fn()}
+          onOpenDetail={jest.fn()}
+        />,
+      );
+
+      await waitFor(() => {
+        expect(screen.getByText('已选 0 单')).toBeTruthy();
+      });
+      await fireEvent.press(screen.getByTestId('assign-check-r1'));
+      await fireEvent.press(screen.getByTestId('assign-check-r2'));
+      await waitFor(() => {
+        expect(screen.getByText('已选 2 单')).toBeTruthy();
+      });
+
+      await fireEvent.press(screen.getByText('退回'));
+      await waitFor(() => {
+        expect(screen.getByText('确认退回')).toBeTruthy(); // 弹窗标题 = 确认${label}
+        expect(screen.getByText('动作：退回')).toBeTruthy();
+        expect(screen.getByText('单数：2')).toBeTruthy();
+      });
+
+      await fireEvent.changeText(
+        screen.getByPlaceholderText('退回理由'),
+        '信息不全退回补正',
+      );
+      await fireEvent.press(screen.getByText('确认'));
+      await waitFor(() => {
+        expect(service.actAssigning).toHaveBeenCalledWith({
+          ids: ['r1', 'r2'],
+          action: 'return',
+          reason: '信息不全退回补正',
+        });
+        expect(screen.getByText('已选 0 单')).toBeTruthy();
+      });
+    },
+  );
+});
+
 describe('安排弹层 AssignSheet（T6）', () => {
   interface SheetHarness {
     screen: Awaited<ReturnType<typeof render>>;

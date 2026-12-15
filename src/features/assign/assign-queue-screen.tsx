@@ -3,13 +3,17 @@
  * pin 分配中环节（flowStatus: 'task_assignment'）；行 = 委托编号 + 行尾
  * (assigneeName · plannedTestDate | 未安排) · 环节标签（android AssignItemsList 同构）；
  * 勾选框仅 task_assignment 行可选（pin 队列防御规则保留，android selectable 同款）；
- * 行 tap → onOpenDetail(receipt) 进安排弹层。
- * 锚文本（Maestro T8 依赖）：任务分配 / 未安排 · 分配中 / 加载中…。
+ * 行 tap → onOpenDetail(receipt) 进安排弹层；
+ * 批量操作条双按钮组（android AssignQueueActSection 转录：提交无理由 + 退回带理由）
+ * 挂 actAssigning 缝（android「换 act 缝即用」同款）。
+ * 锚文本（Maestro T8 依赖）：任务分配 / 未安排 · 分配中 / 加载中… / 已选 N 单 / 提交 / 退回。
  */
 import React, {useEffect, useState} from 'react';
 import {Pressable, ScrollView, StyleSheet, Text, View} from 'react-native';
 import type {ReceiptService} from '../receipts/receipt-service';
+import {BatchActSection} from '../shared/batch-act-section';
 import type {SampleReceipt} from '../../api/endpoints/model';
+import {FlowAction} from '../../api/endpoints/model';
 import {flowStageLabel} from '../shared/flow-status';
 
 interface AssignQueueScreenProps {
@@ -36,6 +40,8 @@ export function AssignQueueScreen({
   const [items, setItems] = useState<SampleReceipt[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
+  /** 动作成功后重查（android listVm.apply 语义取 RN 既有回读形状） */
+  const [reload, setReload] = useState(0);
 
   useEffect(() => {
     let alive = true;
@@ -56,7 +62,7 @@ export function AssignQueueScreen({
     return () => {
       alive = false;
     };
-  }, [service]);
+  }, [service, reload]);
 
   return (
     <ScrollView style={styles.root} contentContainerStyle={styles.content}>
@@ -69,6 +75,20 @@ export function AssignQueueScreen({
       {error ? <Text style={styles.error}>{error}</Text> : null}
       {!error && items === null ? <Text>加载中…</Text> : null}
       {items !== null && items.length === 0 ? <Text>暂无待分配接样单</Text> : null}
+      {items !== null ? (
+        <BatchActSection
+          actions={[
+            {action: FlowAction.submit, label: '提交', needsReason: false},
+            {action: FlowAction.return, label: '退回', needsReason: true},
+          ]}
+          selectedIds={[...selected]}
+          act={input => service.actAssigning(input)}
+          onApplied={() => {
+            setSelected(new Set()); // API 成功即清选区（部分失败不例外，android 同构）
+            setReload(n => n + 1); // 清单重查
+          }}
+        />
+      ) : null}
       {items?.map(r => {
         const selectable = r.flowStatus === 'task_assignment'; // pin 队列恒真，防御保留
         const checked = selected.has(r.id);
