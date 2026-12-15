@@ -40,11 +40,12 @@ async function makeHomeHarness(
     tenants?: MyTenant[];
     currentTenantId?: string;
     logoutImpl?: () => Promise<void>;
+    switchImpl?: () => Promise<void>;
   } = {},
 ): Promise<HomeHarness> {
   const onLogout = jest.fn(over.logoutImpl ?? (() => Promise.resolve()));
   const onNavigate = jest.fn();
-  const onSwitchTenant = jest.fn();
+  const onSwitchTenant = jest.fn(over.switchImpl ?? (() => Promise.resolve()));
   const screen = await render(
     <HomeScreen
       user={over.user ?? makeUser()}
@@ -103,6 +104,20 @@ describe('Home 工作台（T4）', () => {
     });
     await fireEvent.press(screen.getByText('切换到 二中实验室'));
     await waitFor(() => expect(onSwitchTenant).toHaveBeenCalledWith('t2'));
+  });
+
+  it('切换租户失败上屏（终审 ⑧）：onSwitchTenant 拒绝 → 错误文案可见', async () => {
+    const {screen} = await makeHomeHarness({
+      switchImpl: () => Promise.reject(new Error('租户切换失败：无该成员关系')),
+    });
+    await fireEvent.press(screen.getByText('租户 一中实验室 · 成员 2'));
+    await waitFor(() => {
+      expect(screen.getByText('切换租户')).toBeTruthy();
+    });
+    await fireEvent.press(screen.getByText('切换到 二中实验室'));
+    await waitFor(() => {
+      expect(screen.getByText('租户切换失败：无该成员关系')).toBeTruthy();
+    });
   });
 
   it('单租户：租户条点击不弹 Modal（无可切换租户）', async () => {

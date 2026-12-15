@@ -4,6 +4,16 @@
 
 ## [Unreleased]
 
+- fix: **终审 deferred minors 清偿（2026-12-15，⑦⑧ 两项）**——
+  ⑧ **切换租户失败静默**（真缺陷，TDD 红先）：App.handleSwitchTenant 的 rejection 原为
+  unhandled promise（Home onPress 语句式派发不回灌）——HomeScreen 收口内联上屏
+  （onSwitchTenant 改 Promise<void> 契约 + switchError 态 + 租户条下错误行，成功即清）。
+  ⑦ **死代码三件**（绿灯下重构）：App.tsx 退役 styles 五枚（sessionBox/title/hint/button/
+  buttonText，grep 零引用）；tests/api/rules-dispatch.test.ts 空 afterEach 摘除；
+  receipts-screens 重复 stub（makeReceipt/makeHistory/makeService 63 行）收敛共享件
+  tests/helpers/test-service-stub（本文件「未消费动作拒绝」防御保留为薄包装）。jest 223/223
+  （24 suites，+1 切换租户失败上屏），门 L0-L5 全绿。
+
 - fix: **终审修复波（2026-12-15，全分支 opus review 0 Critical / 2 Important + 6 Minor，
   2 Important 按效应升格入修复波）**——
   ① **详情/表单/报告详情无返回路径**（Important-1）：ReceiptDetailScreen/ReceiptFormScreen

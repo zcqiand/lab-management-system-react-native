@@ -37,8 +37,6 @@ const RULES_DOMAIN_PATHS = [
 ];
 
 describe('resolveRulesBase', () => {
-  afterEach(() => {});
-
   it.each(RULES_DOMAIN_PATHS)(
     'routes rules-domain path %s to the rules base url',
     path => {

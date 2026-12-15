@@ -312,28 +312,6 @@ const styles = StyleSheet.create({
     // 屏根一律通栏拉伸，宽度编排归各屏自己。
     paddingTop: StatusBar.currentHeight ?? 0,
   },
-  sessionBox: {
-    alignItems: 'center',
-  },
-  title: {
-    fontSize: 20,
-    fontWeight: '600',
-  },
-  hint: {
-    marginTop: 8,
-    fontSize: 12,
-    color: '#888888',
-  },
-  button: {
-    marginTop: 16,
-    backgroundColor: '#2563eb',
-    borderRadius: 4,
-    paddingVertical: 10,
-    paddingHorizontal: 32,
-  },
-  buttonText: {
-    color: '#ffffff',
-  },
 });
 
 export default App;

@@ -20,7 +20,8 @@ interface HomeScreenProps {
   backendLabel: string;
   onLogout: () => void;
   onNavigate: (key: HomeRouteKey) => void;
-  onSwitchTenant: (tenantId: string) => void;
+  /** 切换租户（失败 reject——错误由本屏内联上屏，终审 ⑧：静默吞错退役） */
+  onSwitchTenant: (tenantId: string) => Promise<void>;
 }
 
 /** 工作台 2×2 入口数据面（android HomeEntryGrid 同构：IA 四入口路由键不变）。 */
@@ -42,6 +43,18 @@ export function HomeScreen({
 }: HomeScreenProps): React.JSX.Element {
   const [busy, setBusy] = useState(false); // 登出 promise 未决期间防重
   const [switchOpen, setSwitchOpen] = useState(false);
+  const [switchError, setSwitchError] = useState<string | null>(null);
+
+  // 切换租户失败上屏（终审 ⑧）：App.handleSwitchTenant 的 rejection 原为
+  // unhandled promise（Home onPress 不返回 promise）——此处收口内联展示。
+  const handleSwitchTenant = async (tenantId: string): Promise<void> => {
+    setSwitchError(null);
+    try {
+      await onSwitchTenant(tenantId);
+    } catch (e) {
+      setSwitchError(e instanceof Error ? e.message : String(e));
+    }
+  };
 
   const handleLogout = async (): Promise<void> => {
     if (busy) {
@@ -100,6 +113,8 @@ export function HomeScreen({
         </Text>
       </Pressable>
 
+      {switchError ? <Text style={styles.switchError}>{switchError}</Text> : null}
+
       <Text style={styles.sectionTitle}>工作台</Text>
       {[0, 2].map(rowStart => (
         <View key={rowStart} style={styles.gridRow}>
@@ -129,7 +144,7 @@ export function HomeScreen({
                 testID={`tenant-row-${t.tenantId}`}
                 onPress={() => {
                   setSwitchOpen(false);
-                  onSwitchTenant(t.tenantId);
+                  void handleSwitchTenant(t.tenantId); // 语句式派发（错误已本屏收口，不回灌 onPress）
                 }}>
                 <Text style={styles.modalRowText}>切换到 {t.name}</Text>
               </Pressable>
@@ -226,6 +241,11 @@ const styles = StyleSheet.create({
   tenantText: {
     fontSize: 12,
     color: '#6b7280',
+  },
+  switchError: {
+    color: '#dc2626',
+    fontSize: 12,
+    marginTop: 8,
   },
   sectionTitle: {
     marginTop: 16,
