@@ -14,6 +14,8 @@ import {flowStageLabel} from '../shared/flow-status';
 
 interface AssignQueueScreenProps {
   service: ReceiptService;
+  /** 返回工作台（android AssignQueueHeader 返回按钮同构，Maestro T8 回环依赖） */
+  onBack: () => void;
   onOpenDetail: (receipt: SampleReceipt) => void;
 }
 
@@ -28,6 +30,7 @@ function assignTail(r: SampleReceipt): string {
 
 export function AssignQueueScreen({
   service,
+  onBack,
   onOpenDetail,
 }: AssignQueueScreenProps): React.JSX.Element {
   const [items, setItems] = useState<SampleReceipt[] | null>(null);
@@ -57,7 +60,12 @@ export function AssignQueueScreen({
 
   return (
     <ScrollView style={styles.root} contentContainerStyle={styles.content}>
-      <Text style={styles.title}>任务分配</Text>
+      <View style={styles.topBar}>
+        <Pressable style={styles.backButton} onPress={onBack}>
+          <Text style={styles.backText}>返回</Text>
+        </Pressable>
+        <Text style={styles.title}>任务分配</Text>
+      </View>
       {error ? <Text style={styles.error}>{error}</Text> : null}
       {!error && items === null ? <Text>加载中…</Text> : null}
       {items !== null && items.length === 0 ? <Text>暂无待分配接样单</Text> : null}
@@ -104,6 +112,19 @@ const styles = StyleSheet.create({
   },
   content: {
     padding: 16,
+  },
+  topBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 12,
+  },
+  backButton: {
+    marginRight: 12,
+    paddingVertical: 4,
+    paddingHorizontal: 8,
+  },
+  backText: {
+    color: '#6b7280',
   },
   title: {
     fontSize: 22,

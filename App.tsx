@@ -197,6 +197,10 @@ function App({
         effectiveReceiptRoute.screen === 'list' ? (
           <ReceiptsListScreen
             service={receipts}
+            onBack={() => {
+              setRoute(null);
+              setReceiptRoute(null);
+            }}
             onOpenDetail={id => setReceiptRoute({screen: 'detail', detailId: id})}
             onNew={() => setReceiptRoute({screen: 'form'})}
           />
@@ -222,6 +226,7 @@ function App({
           <AssignQueueScreen
             key={assignRefresh}
             service={receipts}
+            onBack={() => setRoute(null)}
             onOpenDetail={setAssignTarget}
           />
           {assignTarget ? (

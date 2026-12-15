@@ -42,7 +42,7 @@ describe('任务分配队列（T6）', () => {
   fnTest(['M03.F02.I01'], '队列 pin 分配中环节 + 行尾 未安排 · 分配中', async () => {
     const service = makeService();
     const screen = await render(
-      <AssignQueueScreen service={service} onOpenDetail={jest.fn()} />,
+      <AssignQueueScreen service={service} onBack={jest.fn()} onOpenDetail={jest.fn()} />,
     );
 
     await waitFor(() => {
@@ -65,11 +65,27 @@ describe('任务分配队列（T6）', () => {
       }),
     });
     const screen = await render(
-      <AssignQueueScreen service={service} onOpenDetail={jest.fn()} />,
+      <AssignQueueScreen service={service} onBack={jest.fn()} onOpenDetail={jest.fn()} />,
     );
 
     await waitFor(() => {
       expect(screen.getByText('王五 · 2026-12-20 · 分配中')).toBeTruthy();
+    });
+  });
+
+  it('tap 返回 → onBack（装配面不挂 fn-ID；android AssignQueueHeader 同构）', async () => {
+    const onBack = jest.fn();
+    const service = makeService();
+    const screen = await render(
+      <AssignQueueScreen service={service} onBack={onBack} onOpenDetail={jest.fn()} />,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('任务分配')).toBeTruthy();
+    });
+    await fireEvent.press(screen.getByText('返回'));
+    await waitFor(() => {
+      expect(onBack).toHaveBeenCalledTimes(1);
     });
   });
 
@@ -91,7 +107,11 @@ describe('任务分配队列（T6）', () => {
       }),
     });
     const screen = await render(
-      <AssignQueueScreen service={service} onOpenDetail={onOpenDetail} />,
+      <AssignQueueScreen
+        service={service}
+        onBack={jest.fn()}
+        onOpenDetail={onOpenDetail}
+      />,
     );
 
     await waitFor(() => {

@@ -12,12 +12,15 @@ import {flowStageLabel} from '../shared/flow-status';
 
 interface ReceiptsListScreenProps {
   service: ReceiptService;
+  /** 返回工作台（android ReceiptsListHeader 返回按钮同构，Maestro T8 回环依赖） */
+  onBack: () => void;
   onOpenDetail: (id: string) => void;
   onNew: () => void;
 }
 
 export function ReceiptsListScreen({
   service,
+  onBack,
   onOpenDetail,
   onNew,
 }: ReceiptsListScreenProps): React.JSX.Element {
@@ -50,6 +53,9 @@ export function ReceiptsListScreen({
   return (
     <ScrollView style={styles.root} contentContainerStyle={styles.content}>
       <View style={styles.topBar}>
+        <Pressable style={styles.backButton} onPress={onBack}>
+          <Text style={styles.backText}>返回</Text>
+        </Pressable>
         <Text style={styles.title}>接样单</Text>
         <Pressable style={styles.newButton} onPress={onNew}>
           <Text style={styles.newButtonText}>新建接样</Text>
@@ -86,6 +92,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     marginBottom: 12,
+  },
+  backButton: {
+    marginRight: 12,
+    paddingVertical: 4,
+    paddingHorizontal: 8,
+  },
+  backText: {
+    color: '#6b7280',
   },
   title: {
     fontSize: 22,

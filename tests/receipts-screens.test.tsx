@@ -85,6 +85,7 @@ describe('接样列表屏（T5）', () => {
       const screen = await render(
         <ReceiptsListScreen
           service={service}
+          onBack={jest.fn()}
           onOpenDetail={jest.fn()}
           onNew={jest.fn()}
         />,
@@ -98,12 +99,38 @@ describe('接样列表屏（T5）', () => {
     },
   );
 
+  it('tap 返回 → onBack（装配面不挂 fn-ID；android ReceiptsListHeader 同构）', async () => {
+    const onBack = jest.fn();
+    const service = makeService();
+    const screen = await render(
+      <ReceiptsListScreen
+        service={service}
+        onBack={onBack}
+        onOpenDetail={jest.fn()}
+        onNew={jest.fn()}
+      />,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('接样单')).toBeTruthy();
+    });
+    await fireEvent.press(screen.getByText('返回'));
+    await waitFor(() => {
+      expect(onBack).toHaveBeenCalledTimes(1);
+    });
+  });
+
   it('tap 行 → onOpenDetail(id)；新建接样 → onNew（装配面不挂 fn-ID）', async () => {
     const onOpenDetail = jest.fn();
     const onNew = jest.fn();
     const service = makeService();
     const screen = await render(
-      <ReceiptsListScreen service={service} onOpenDetail={onOpenDetail} onNew={onNew} />,
+      <ReceiptsListScreen
+        service={service}
+        onBack={jest.fn()}
+        onOpenDetail={onOpenDetail}
+        onNew={onNew}
+      />,
     );
 
     await waitFor(() => {
