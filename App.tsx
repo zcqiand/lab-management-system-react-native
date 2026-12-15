@@ -16,6 +16,9 @@ import {HomeScreen, type HomeRouteKey} from './src/features/home/home-screen';
 import {ReceiptsListScreen} from './src/features/receipts/receipts-list-screen';
 import {ReceiptDetailScreen} from './src/features/receipts/receipt-detail-screen';
 import {ReceiptFormScreen} from './src/features/receipts/receipt-form-screen';
+import {AssignQueueScreen} from './src/features/assign/assign-queue-screen';
+import {AssignSheet} from './src/features/assign/assign-sheet';
+import type {SampleReceipt} from './src/api/endpoints/model';
 import {
   createReceiptService,
   type ReceiptService,
@@ -64,6 +67,9 @@ function App({
   const [route, setRoute] = useState<HomeRouteKey | null>(null);
   /** 接样子路由（T5）：列表 → 详情 → 表单 */
   const [receiptRoute, setReceiptRoute] = useState<ReceiptRoute | null>(null);
+  /** 分配弹层目标（T6）：null=队列本体；保存后 bump 计数驱动队列重查 */
+  const [assignTarget, setAssignTarget] = useState<SampleReceipt | null>(null);
+  const [assignRefresh, setAssignRefresh] = useState(0);
 
   useEffect(() => {
     let alive = true;
@@ -92,6 +98,7 @@ function App({
     setReconfiguring(false);
     setRoute(null);
     setReceiptRoute(null);
+    setAssignTarget(null);
   };
 
   const handleSwitchBackend = async (key: string): Promise<void> => {
@@ -102,6 +109,7 @@ function App({
     setUser(null);
     setRoute(null);
     setReceiptRoute(null);
+    setAssignTarget(null);
   };
 
   const handleReconfigure = (): void => {
@@ -125,6 +133,7 @@ function App({
       setLoggingOut(false);
       setRoute(null);
       setReceiptRoute(null);
+      setAssignTarget(null);
     }
   };
 
@@ -187,6 +196,30 @@ function App({
             onSaved={() => setReceiptRoute({screen: 'list'})}
           />
         )
+      ) : route === 'assign' ? (
+        /* T6 分配队列：pin task_assignment；行进安排弹层（保存后重查） */
+        <>
+          <AssignQueueScreen
+            key={assignRefresh}
+            service={receipts}
+            onOpenDetail={setAssignTarget}
+          />
+          {assignTarget ? (
+            <AssignSheet
+              service={receipts}
+              receipt={assignTarget}
+              onSave={() => {
+                setAssignTarget(null);
+                setAssignRefresh(n => n + 1);
+              }}
+              onCancel={() => setAssignTarget(null)}
+              onSubmit={() => {
+                setAssignTarget(null);
+                setAssignRefresh(n => n + 1);
+              }}
+            />
+          ) : null}
+        </>
       ) : route ? (
         /* T6-T7 逐屏接线占位（assign/review/approval） */
         <Text>开发中…</Text>
