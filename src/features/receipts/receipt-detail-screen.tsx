@@ -10,12 +10,14 @@ import React, {useEffect, useState} from 'react';
 import {Pressable, ScrollView, StyleSheet, Text, View} from 'react-native';
 import type {ReceiptService} from './receipt-service';
 import type {FlowActionInput} from './receipt-view';
-import type {FlowAction} from '../../api/endpoints/model';
-import {isReceivingStage} from '../shared/flow-status';
+import type {FlowAction, ReceiptResult} from '../../api/endpoints/model';
+import {flowStageLabel, isReceivingStage} from '../shared/flow-status';
 
 interface ReceiptDetailScreenProps {
   service: ReceiptService;
   id: string;
+  /** 返回路径（终审 Important-1）：给定即渲染顶栏 返回（详情/表单不再只靠破坏性动作退出） */
+  onBack?: () => void;
   onEdit: () => void;
   onDeleted: () => void;
   /** 报告流详情动作面（T7）：submitLabel=审核通过/批准，act=actReview/actApprove；
@@ -51,9 +53,21 @@ function DetailRow({label, value}: {label: string; value?: string}): React.JSX.E
   );
 }
 
+/** 检测结果中文标签（android resultLabel 逐字同源：pass→合格 / fail→不合格 / 缺席 —）。 */
+function resultLabel(result?: ReceiptResult): string {
+  if (result === 'pass') {
+    return '合格';
+  }
+  if (result === 'fail') {
+    return '不合格';
+  }
+  return '—';
+}
+
 export function ReceiptDetailScreen({
   service,
   id,
+  onBack,
   onEdit,
   onDeleted,
   reportAction,
@@ -64,6 +78,7 @@ export function ReceiptDetailScreen({
   } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [acting, setActing] = useState(false); // 流程动作防重（终审 Important-5）
 
   useEffect(() => {
     let alive = true;
@@ -102,26 +117,35 @@ export function ReceiptDetailScreen({
   };
 
   const handleAct = async (action: 'submit' | 'return'): Promise<void> => {
+    if (acting) {
+      return; // 防重：动作未决期间重复 tap 不重复 POST（状态机双推进指纹）
+    }
+    setActing(true);
     try {
       await service.actReceiving({ids: [id], action});
       const agg = await getDetailAggregate(service, id); // 动作后回读（状态机已推进）
       setAggregate(agg);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setActing(false);
     }
   };
 
   // 报告流动作面（T7）：三动作统一走注入的 act（actReview/actApprove），动作后回读
   const handleReportAct = async (action: FlowAction): Promise<void> => {
-    if (!reportAction) {
-      return;
+    if (!reportAction || acting) {
+      return; // 防重同款
     }
+    setActing(true);
     try {
       await reportAction.act({ids: [id], action});
       const agg = await getDetailAggregate(service, id);
       setAggregate(agg);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setActing(false);
     }
   };
 
@@ -129,7 +153,14 @@ export function ReceiptDetailScreen({
 
   return (
     <ScrollView style={styles.root} contentContainerStyle={styles.content}>
-      <Text style={styles.title}>接样单详情</Text>
+      <View style={styles.topBar}>
+        {onBack ? (
+          <Pressable style={styles.backButton} onPress={onBack} testID="back-button">
+            <Text style={styles.backText}>返回</Text>
+          </Pressable>
+        ) : null}
+        <Text style={styles.title}>接样单详情</Text>
+      </View>
       {error ? <Text style={styles.error}>{error}</Text> : null}
       {!error && aggregate === null ? <Text>加载中…</Text> : null}
 
@@ -137,11 +168,31 @@ export function ReceiptDetailScreen({
         <>
           <View style={styles.card}>
             <Text style={styles.sectionTitle}>接样信息</Text>
+            {/* 正典=android ReceiptDetailFields 21 行（ReceiptScreens.kt:1078-1098）逐行同序 */}
             <DetailRow label="委托编号" value={aggregate.receipt.commissionCode} />
             <DetailRow label="委托日期" value={aggregate.receipt.commissionDate} />
-            <DetailRow label="检测类别" value={aggregate.receipt.testCategory} />
+            <DetailRow label="工程名称" value={aggregate.receipt.projectName} />
+            <DetailRow label="委托单位" value={aggregate.receipt.clientUnit} />
+            <DetailRow label="建设单位" value={aggregate.receipt.buildingUnit} />
+            <DetailRow label="监理单位" value={aggregate.receipt.supervisorUnit} />
+            <DetailRow label="施工单位" value={aggregate.receipt.constructionUnit} />
+            <DetailRow label="见证单位" value={aggregate.receipt.witnessUnit} />
+            <DetailRow label="见证人" value={aggregate.receipt.witness} />
+            <DetailRow label="送检人" value={aggregate.receipt.inspector} />
+            <DetailRow label="取样地点" value={aggregate.receipt.samplingLocation} />
+            <DetailRow label="报告类别" value={aggregate.receipt.categoryCode} />
             <DetailRow label="样品来源" value={aggregate.receipt.sampleSource} />
-            <DetailRow label="接样人" value={aggregate.receipt.receivedBy} />
+            <DetailRow label="检测性质" value={aggregate.receipt.testCategory} />
+            <DetailRow label="合同 ID" value={aggregate.receipt.contractId} />
+            <DetailRow
+              label="当前环节"
+              value={flowStageLabel(aggregate.receipt.flowStatus)}
+            />
+            <DetailRow label="检测结果" value={resultLabel(aggregate.receipt.result)} />
+            <DetailRow label="检测负责人" value={aggregate.receipt.assigneeName} />
+            <DetailRow label="计划检测日期" value={aggregate.receipt.plannedTestDate} />
+            <DetailRow label="报告编号" value={aggregate.receipt.reportCode} />
+            <DetailRow label="报告日期" value={aggregate.receipt.reportDate} />
           </View>
 
           <View style={styles.card}>
@@ -215,10 +266,23 @@ const styles = StyleSheet.create({
   content: {
     padding: 16,
   },
+  topBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 12,
+  },
+  backButton: {
+    marginRight: 12,
+    paddingVertical: 4,
+    paddingHorizontal: 8,
+  },
+  backText: {
+    color: '#6b7280',
+  },
   title: {
     fontSize: 22,
     fontWeight: '600',
-    marginBottom: 12,
+    marginBottom: 0,
   },
   error: {
     color: '#dc2626',

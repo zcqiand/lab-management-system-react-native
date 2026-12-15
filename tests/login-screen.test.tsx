@@ -224,3 +224,52 @@ describe('登录屏布局（android 正典对齐：fillMaxWidth + 24dp，T8 用�
     expect(rootStyle.paddingHorizontal).toBe(24);
   });
 });
+
+describe('登录 busy 守卫（终审 Important-3：busy 期间切后端=旧 token 打新栈）', () => {
+  it('登录 promise 未决期间 tap 切换后端 → onSwitchBackend 不触发；落定后可切', async () => {
+    let resolveLogin!: (u: {id: string; username: string}) => void;
+    const auth = makeAuthService({
+      login: jest.fn(
+        () =>
+          new Promise<{id: string; username: string}>(resolve => {
+            resolveLogin = resolve;
+          }),
+      ),
+    });
+    const onSwitchBackend = jest.fn();
+    const screen = await render(
+      <LoginScreen
+        authService={auth}
+        onLoggedIn={() => undefined}
+        backendKey="aspnetcore"
+        backendLabel="ASP.NET Core"
+        onSwitchBackend={onSwitchBackend}
+        onReconfigure={() => undefined}
+      />,
+    );
+
+    await fireEvent.changeText(screen.getByPlaceholderText('用户名'), 'alice');
+    await fireEvent.changeText(screen.getByPlaceholderText('密码'), 'dev123456');
+    const pressLogin = fireEvent.press(screen.getByText('登录')); // 派发不 await（pending 指纹）
+    await waitFor(() => {
+      expect(screen.getByText('登录中…')).toBeTruthy(); // busy 落定（waitFor 的 act 顺带 flush）
+    });
+    await fireEvent.press(screen.getByText('切换后端')); // busy 守卫拦——Modal 不开
+    expect(onSwitchBackend).not.toHaveBeenCalled();
+    expect(screen.queryByText('选择后端')).toBeNull();
+
+    resolveLogin({id: 'u1', username: 'alice'});
+    await pressLogin; // 收尾放行
+    await waitFor(() => {
+      expect(screen.getByText('登录')).toBeTruthy(); // busy 解除（登录中… 退回 登录）
+    });
+    await fireEvent.press(screen.getByText('切换后端'));
+    await waitFor(() => {
+      expect(screen.getByTestId('switch-row-nextjs')).toBeTruthy(); // busy 已解除，Modal 可开
+    });
+    await fireEvent.press(screen.getByTestId('switch-row-nextjs'));
+    await waitFor(() => {
+      expect(onSwitchBackend).toHaveBeenCalledTimes(1);
+    });
+  });
+});

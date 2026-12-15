@@ -4,6 +4,22 @@
 
 ## [Unreleased]
 
+- fix: **终审修复波（2026-12-15，全分支 opus review 0 Critical / 2 Important + 6 Minor，
+  2 Important 按效应升格入修复波）**——
+  ① **详情/表单/报告详情无返回路径**（Important-1）：ReceiptDetailScreen/ReceiptFormScreen
+  补 `onBack` 顶栏 返回（queue-screen 同款 topBar+testID back-button），App 三分支接线
+  （详情→列表 / 表单→detailId 有则回详情否则列表 / 报告详情→队列）；② **详情屏只渲染 5/21
+  正典字段**（Important-2，AC-3）：接样信息卡按 android ReceiptDetailFields 21 行逐行同序
+  重写（ReceiptScreens.kt:1078-1098 转录正典），补本地 resultLabel（pass→合格/fail→不合格/
+  缺席 —，android 逐字同源）；③ 登录屏 busy 守卫（Important-3）：登录未决期间 切换后端/
+  重新配置 不触发（旧 token 跨后端竞态），Modal 行 busy 兜底同款；④ App hydrate 异常降级
+  （Important-4）：存储层故障不永久卡 hydrating，selectedKey 读不到进配置屏重走；⑤ 详情屏
+  流程动作防重（Important-5）：`acting` 态 handler 首行守卫（handleDelete 同款），提交/退回/
+  审核通过/批准/退回/撤回 六按钮全兜。门 L0-L5 全绿，jest 222/222（24 suites，+9 终审修复波）。
+  **测试配方指纹**：onPress 返回 promise 时 un-awaited 派发后 state 更新要靠 waitFor（锚
+  busy 文案或调用计数）flush 再渲染——直接连按读的是旧渲染闭包，守卫恒 false；App 装配测试
+  hydrate 异步先 waitFor 用户名 placeholder 再 changeText。
+
 - fix: **登录屏/安排弹层没铺满手机屏（2026-12-15，用户真机实测修复波）**——
   转录走样第二波（App 根同族挤压指纹藏在屏内）：① LoginScreen 屏根
   `alignItems:'center'` + 输入框钉宽 240dp → 去 center、去钉宽，改

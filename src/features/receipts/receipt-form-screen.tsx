@@ -14,6 +14,8 @@ interface ReceiptFormScreenProps {
   service: ReceiptService;
   /** 编辑态：接样单 ID（给定即编辑，缺省新建） */
   targetId?: string;
+  /** 返回路径（终审 Important-1）：给定即渲染顶栏 返回 */
+  onBack?: () => void;
   onSaved: () => void;
 }
 
@@ -53,6 +55,7 @@ const EMPTY_FORM: FormValues = {
 export function ReceiptFormScreen({
   service,
   targetId,
+  onBack,
   onSaved,
 }: ReceiptFormScreenProps): React.JSX.Element {
   const [values, setValues] = useState<FormValues>(EMPTY_FORM);
@@ -158,9 +161,16 @@ export function ReceiptFormScreen({
 
   return (
     <ScrollView style={styles.root} contentContainerStyle={styles.content}>
-      <Text style={styles.title}>
-        {targetId === undefined ? '新建接样单' : '编辑接样单'}
-      </Text>
+      <View style={styles.topBar}>
+        {onBack ? (
+          <Pressable style={styles.backButton} onPress={onBack} testID="back-button">
+            <Text style={styles.backText}>返回</Text>
+          </Pressable>
+        ) : null}
+        <Text style={styles.title}>
+          {targetId === undefined ? '新建接样单' : '编辑接样单'}
+        </Text>
+      </View>
       {error ? <Text style={styles.error}>{error}</Text> : null}
       {loading ? <Text>加载中…</Text> : null}
 
@@ -200,10 +210,23 @@ const styles = StyleSheet.create({
   content: {
     padding: 16,
   },
+  topBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 12,
+  },
+  backButton: {
+    marginRight: 12,
+    paddingVertical: 4,
+    paddingHorizontal: 8,
+  },
+  backText: {
+    color: '#6b7280',
+  },
   title: {
     fontSize: 22,
     fontWeight: '600',
-    marginBottom: 12,
+    marginBottom: 0,
   },
   error: {
     color: '#dc2626',

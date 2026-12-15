@@ -388,3 +388,222 @@ describe('App 接样路由（T5 装配面，不挂 fn-ID）', () => {
     expect(service.listReceipts).toHaveBeenCalledWith({flowStatus: 'receiving'});
   });
 });
+
+describe('终审修复波（opus review：详情/表单返回路径 + AC-3 全字段 + 流程动作防重）', () => {
+  it('详情屏 tap 返回 → onBack（装配面不挂 fn-ID）', async () => {
+    const onBack = jest.fn();
+    const service = makeService();
+    const screen = await render(
+      <ReceiptDetailScreen
+        service={service}
+        id="r1"
+        onEdit={jest.fn()}
+        onDeleted={jest.fn()}
+        onBack={onBack}
+      />,
+    );
+    await waitFor(() => {
+      expect(screen.getByText('接样单详情')).toBeTruthy();
+    });
+    await fireEvent.press(screen.getByText('返回'));
+    expect(onBack).toHaveBeenCalledTimes(1);
+  });
+
+  it('表单屏 tap 返回 → onBack（装配面不挂 fn-ID）', async () => {
+    const onBack = jest.fn();
+    const service = makeService();
+    const screen = await render(
+      <ReceiptFormScreen service={service} onSaved={jest.fn()} onBack={onBack} />,
+    );
+    await fireEvent.press(screen.getByText('返回'));
+    expect(onBack).toHaveBeenCalledTimes(1);
+  });
+
+  it('详情聚合渲染 android ReceiptDetailFields 正典全字段（可空缺席 —）', async () => {
+    const service = makeService({
+      getReceipt: jest.fn().mockResolvedValue(
+        makeReceipt({
+          projectName: '一号教学楼',
+          clientUnit: '甲方单位',
+          buildingUnit: '建设单位A',
+          supervisorUnit: '监理单位B',
+          constructionUnit: '施工单位C',
+          witnessUnit: '见证单位D',
+          witness: '赵六',
+          inspector: '钱七',
+          samplingLocation: '三楼取样间',
+          assigneeName: '王五',
+          plannedTestDate: '2026-12-20',
+          reportCode: 'RP-2026-001',
+          result: 'pass',
+        }),
+      ),
+    });
+    const screen = await render(
+      <ReceiptDetailScreen
+        service={service}
+        id="r1"
+        onEdit={jest.fn()}
+        onDeleted={jest.fn()}
+      />,
+    );
+    await waitFor(() => {
+      expect(screen.getByText('接样单详情')).toBeTruthy();
+    });
+    for (const v of [
+      '一号教学楼',
+      '甲方单位',
+      '建设单位A',
+      '监理单位B',
+      '施工单位C',
+      '见证单位D',
+      '赵六',
+      '钱七',
+      '三楼取样间',
+      '王五',
+      '2026-12-20',
+      'RP-2026-001',
+      '合格',
+    ]) {
+      expect(screen.getByText(v)).toBeTruthy();
+    }
+    // 正典标签行齐全（当前环节 = flowStageLabel(receiving)）
+    expect(screen.getByText('当前环节')).toBeTruthy();
+    expect(screen.getByText('接样中')).toBeTruthy();
+    expect(screen.getByText('合同 ID')).toBeTruthy();
+  });
+
+  it('详情屏流程动作防重：actReceiving 未决期间重复 tap 提交 → 单次调用', async () => {
+    const service = makeService({
+      actReceiving: jest.fn(() => new Promise(() => {})), // 永不落定（pending 指纹）
+    });
+    const screen = await render(
+      <ReceiptDetailScreen
+        service={service}
+        id="r1"
+        onEdit={jest.fn()}
+        onDeleted={jest.fn()}
+      />,
+    );
+    await waitFor(() => {
+      expect(screen.getByText('接样单详情')).toBeTruthy();
+    });
+    fireEvent.press(screen.getByText('提交')); // 派发不 await（pending 指纹：onPress 返回 promise，await 永不落定）
+    await waitFor(() => {
+      expect(service.actReceiving).toHaveBeenCalledTimes(1); // 首按已落（waitFor 的 act 顺带 flush acting=true 再渲染）
+    });
+    await fireEvent.press(screen.getByText('提交')); // 第二按撞 acting 守卫（新渲染闭包）即刻返回
+    expect(service.actReceiving).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('App 返回路径接线（终审 Important-1，装配面不挂 fn-ID）', () => {
+  function makeAuthService(): AuthService {
+    return {
+      login: jest.fn().mockResolvedValue({id: 'u1', username: 'alice'}),
+      me: jest.fn().mockRejectedValue(new Error('本测试未消费 me')),
+      refresh: jest.fn().mockRejectedValue(new Error('本测试未消费 refresh')),
+      switchTenant: jest.fn().mockRejectedValue(new Error('本测试未消费 switchTenant')),
+      logout: jest.fn().mockResolvedValue(undefined),
+    };
+  }
+
+  async function loginHome(screen: Awaited<ReturnType<typeof render>>): Promise<void> {
+    await waitFor(() => {
+      expect(screen.getByPlaceholderText('用户名')).toBeTruthy(); // hydrate 异步，先等登录屏
+    });
+    await fireEvent.changeText(screen.getByPlaceholderText('用户名'), 'alice');
+    await fireEvent.changeText(screen.getByPlaceholderText('密码'), 'dev123456');
+    await fireEvent.press(screen.getByText('登录'));
+    await waitFor(() => {
+      expect(screen.getByText('接样列表')).toBeTruthy();
+    });
+    await fireEvent.press(screen.getByTestId('home-entry-receipts'));
+    await waitFor(() => {
+      expect(screen.getByText('接样单')).toBeTruthy();
+    });
+    await fireEvent.press(screen.getByText('WT-2026-0801-01 · 混凝土'));
+    await waitFor(() => {
+      expect(screen.getByText('接样单详情')).toBeTruthy();
+    });
+  }
+
+  it('列表 → 详情 → 返回 回列表', async () => {
+    const service = makeService();
+    const screen = await render(
+      <App
+        authService={makeAuthService()}
+        backendStore={await makeBackendStore('aspnetcore')}
+        receiptService={service}
+      />,
+    );
+    await loginHome(screen);
+    await fireEvent.press(screen.getByText('返回'));
+    await waitFor(() => {
+      expect(screen.getByText('新建接样')).toBeTruthy();
+    });
+  });
+
+  it('详情 → 编辑 → 表单 → 返回 回详情', async () => {
+    const service = makeService();
+    const screen = await render(
+      <App
+        authService={makeAuthService()}
+        backendStore={await makeBackendStore('aspnetcore')}
+        receiptService={service}
+      />,
+    );
+    await loginHome(screen);
+    await fireEvent.press(screen.getByText('编辑'));
+    await waitFor(() => {
+      expect(screen.getByDisplayValue('WT-2026-0801-01')).toBeTruthy();
+    });
+    await fireEvent.press(screen.getByText('返回'));
+    await waitFor(() => {
+      expect(screen.getByText('接样单详情')).toBeTruthy();
+    });
+  });
+
+  it('报告审核 → 详情 → 返回 回队列', async () => {
+    const service = makeService();
+    const reportService = {
+      listReceipts: jest.fn().mockResolvedValue({
+        items: [makeReceipt({flowStatus: 'review'})],
+        page: 1,
+        pageSize: 20,
+        total: 1,
+      }),
+      actReview: jest.fn().mockResolvedValue([]),
+      actApprove: jest.fn().mockRejectedValue(new Error('本测试未消费 actApprove')),
+    } as unknown as import('../src/features/report-flow/report-flow-service').ReportFlowService;
+    const screen = await render(
+      <App
+        authService={makeAuthService()}
+        backendStore={await makeBackendStore('aspnetcore')}
+        receiptService={service}
+        reportService={reportService}
+      />,
+    );
+    await waitFor(() => {
+      expect(screen.getByPlaceholderText('用户名')).toBeTruthy(); // hydrate 异步，先等登录屏
+    });
+    await fireEvent.changeText(screen.getByPlaceholderText('用户名'), 'alice');
+    await fireEvent.changeText(screen.getByPlaceholderText('密码'), 'dev123456');
+    await fireEvent.press(screen.getByText('登录'));
+    await waitFor(() => {
+      expect(screen.getByText('报告审核')).toBeTruthy();
+    });
+    await fireEvent.press(screen.getByTestId('home-entry-review'));
+    await waitFor(() => {
+      expect(screen.getByText('WT-2026-0801-01 · 混凝土')).toBeTruthy();
+    });
+    await fireEvent.press(screen.getByText('WT-2026-0801-01 · 混凝土'));
+    await waitFor(() => {
+      expect(screen.getByText('审核通过')).toBeTruthy();
+    });
+    await fireEvent.press(screen.getByText('返回'));
+    await waitFor(() => {
+      expect(screen.getByText('未审核')).toBeTruthy(); // 回队列（chips 行可见）
+    });
+  });
+});

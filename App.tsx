@@ -92,7 +92,15 @@ function App({
     let alive = true;
 
     (async () => {
-      await store.hydrate();
+      // hydrate 异常降级（终审 Important-4）：存储层故障不永久卡 hydrating——
+      // selectedKey 读不到即未配置，进配置屏重走（fail-fast 语义保留：配置缺失
+      // 仍 throw，只是不把 UI 永久钉在加载态）。
+      try {
+        await store.hydrate();
+      } catch {
+        setHydrated(true);
+        return;
+      }
       if (!alive) {
         return;
       }
@@ -208,6 +216,7 @@ function App({
           <ReceiptDetailScreen
             service={receipts}
             id={effectiveReceiptRoute.detailId ?? ''}
+            onBack={() => setReceiptRoute({screen: 'list'})}
             onEdit={() =>
               setReceiptRoute({screen: 'form', detailId: effectiveReceiptRoute.detailId})
             }
@@ -217,6 +226,14 @@ function App({
           <ReceiptFormScreen
             service={receipts}
             targetId={effectiveReceiptRoute.detailId}
+            // 返回语义（终审 Important-1）：从详情进来回详情，从列表新建回列表
+            onBack={() =>
+              setReceiptRoute(
+                effectiveReceiptRoute.detailId !== undefined
+                  ? {screen: 'detail', detailId: effectiveReceiptRoute.detailId}
+                  : {screen: 'list'},
+              )
+            }
             onSaved={() => setReceiptRoute({screen: 'list'})}
           />
         )
@@ -258,6 +275,7 @@ function App({
         <ReceiptDetailScreen
           service={receipts}
           id={reportDetail.id}
+          onBack={() => setReportDetail(null)}
           onEdit={() => undefined}
           onDeleted={() => setReportDetail(null)}
           reportAction={{

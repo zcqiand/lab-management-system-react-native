@@ -112,3 +112,19 @@ describe('App 四态路由', () => {
     expect(screen.queryByText('配置')).toBeNull(); // 不误入配置屏（reconfigure 才去）
   });
 });
+
+describe('hydrate 异常降级（终审 Important-4：存储抛错不得永久卡 加载中…）', () => {
+  it('storage.get 抛错 → 降级 unconfigured 配置屏', async () => {
+    const broken: KeyValueStorage = {
+      get: jest.fn().mockRejectedValue(new Error('存储不可用')),
+      set: jest.fn().mockResolvedValue(undefined),
+      remove: jest.fn().mockResolvedValue(undefined),
+    };
+    const screen = await render(
+      <App authService={makeAuthService()} backendStore={new BackendStore(broken)} />,
+    );
+    await waitFor(() => {
+      expect(screen.getByText('配置')).toBeTruthy();
+    });
+  });
+});

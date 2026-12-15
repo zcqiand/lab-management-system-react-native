@@ -80,10 +80,24 @@ export function LoginScreen({
         <Text style={styles.buttonText}>{busy ? '登录中…' : '登录'}</Text>
       </Pressable>
       {backendLabel ? <Text style={styles.hint}>当前后端：{backendLabel}</Text> : null}
-      <Pressable style={styles.linkButton} onPress={() => setSwitcherOpen(true)}>
+      <Pressable
+        style={styles.linkButton}
+        onPress={() => {
+          if (busy) {
+            return; // busy 守卫（终审 Important-3）：登录未决期间切换=旧会话 token 跨后端竞态
+          }
+          setSwitcherOpen(true);
+        }}>
         <Text style={styles.linkText}>切换后端</Text>
       </Pressable>
-      <Pressable style={styles.linkButton} onPress={onReconfigure}>
+      <Pressable
+        style={styles.linkButton}
+        onPress={() => {
+          if (busy) {
+            return; // 同款：登录未决期间不重走配置
+          }
+          onReconfigure();
+        }}>
         <Text style={styles.linkText}>重新配置</Text>
       </Pressable>
       <Modal visible={switcherOpen} transparent animationType="none">
@@ -99,8 +113,9 @@ export function LoginScreen({
                   disabled={isCurrent}
                   testID={`switch-row-${b.key}`}
                   onPress={() => {
-                    if (!isCurrent) {
-                      // 同值行 disabled 双保险（RNTL 不查 disabled）
+                    if (!isCurrent && !busy) {
+                      // 同值行 disabled 双保险（RNTL 不查 disabled）；
+                      // busy 守卫兜 Modal 已开、登录才落定的窗口（Important-3 同族）
                       setSwitcherOpen(false);
                       onSwitchBackend(b.key);
                     }
