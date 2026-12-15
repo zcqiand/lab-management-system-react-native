@@ -1,0 +1,363 @@
+/**
+ * 接样三屏渲染契约（T5：列表/详情/表单，android ReceiptListScreens.kt +
+ * ReceiptScreens.kt 同构）。
+ *
+ * 锚文本（Maestro T8 依赖）：接样单 / 新建接样 / 接样单详情 / 流程历史 /
+ * 接样信息 / 编辑 / 删除 / 删除中… / 提交 / 退回 / 保存 / 保存中… / 返回。
+ * 业务交互用例挂 fnTest（M03.F01 行）；装配/渲染壳用例不挂（1.A⑯ 先例）。
+ * RNTL v14：render/fireEvent 全 async。
+ */
+import React from 'react';
+import {fireEvent, render, waitFor} from '@testing-library/react-native';
+import {describe, expect, it} from '@jest/globals';
+import {fnTest} from './fn';
+import App from '../App';
+import {ReceiptsListScreen} from '../src/features/receipts/receipts-list-screen';
+import {ReceiptDetailScreen} from '../src/features/receipts/receipt-detail-screen';
+import {ReceiptFormScreen} from '../src/features/receipts/receipt-form-screen';
+import type {ReceiptService} from '../src/features/receipts/receipt-service';
+import type {SampleReceipt, FlowHistoryEntry} from '../src/api/endpoints/model';
+import {makeBackendStore} from './helpers/test-backend';
+import type {AuthService} from '../src/features/auth/auth-service';
+
+function makeReceipt(over: Partial<SampleReceipt> = {}): SampleReceipt {
+  return {
+    id: 'r1',
+    tenantId: 't1',
+    contractId: 'c1',
+    commissionCode: 'WT-2026-0801-01',
+    commissionDate: '2026-12-15',
+    categoryCode: 'CAT-01',
+    receivedBy: '张三',
+    sampleSource: '现场取样',
+    testCategory: '混凝土',
+    flowStatus: 'receiving',
+    flowHistory: [],
+    createdAt: '2026-12-15T10:00:00Z',
+    updatedAt: '2026-12-15T10:00:00Z',
+    ...over,
+  };
+}
+
+function makeHistory(): FlowHistoryEntry[] {
+  return [
+    {
+      action: 'submit',
+      from: 'receiving',
+      to: 'task_assignment',
+      operator: '张三',
+      at: '2026-12-15T11:00:00Z',
+    },
+    {
+      action: 'return',
+      from: 'task_assignment',
+      to: 'receiving',
+      operator: '李四',
+      at: '2026-12-15T12:00:00Z',
+      reason: '信息不全',
+    },
+  ];
+}
+
+function makeService(over: Partial<ReceiptService> = {}): ReceiptService {
+  return {
+    listReceipts: jest
+      .fn()
+      .mockResolvedValue({items: [makeReceipt()], page: 1, pageSize: 20, total: 1}),
+    getReceipt: jest.fn().mockResolvedValue(makeReceipt()),
+    createReceipt: jest.fn().mockResolvedValue(makeReceipt()),
+    updateReceipt: jest.fn().mockResolvedValue(makeReceipt()),
+    removeReceipt: jest.fn().mockResolvedValue(undefined),
+    getReceiptHistory: jest.fn().mockResolvedValue(makeHistory()),
+    actReceiving: jest.fn().mockResolvedValue([]),
+    assignTask: jest.fn().mockRejectedValue(new Error('本测试未消费 assignTask')),
+    actAssigning: jest.fn().mockRejectedValue(new Error('本测试未消费 actAssigning')),
+    ...over,
+  };
+}
+
+describe('接样列表屏（T5）', () => {
+  fnTest(
+    ['M03.F01.I01'],
+    '列表 pin 接样中环节过滤 + 行渲染编号·类别 + 环节标签',
+    async () => {
+      const service = makeService();
+      const screen = await render(
+        <ReceiptsListScreen
+          service={service}
+          onOpenDetail={jest.fn()}
+          onNew={jest.fn()}
+        />,
+      );
+
+      await waitFor(() => {
+        expect(screen.getByText('WT-2026-0801-01 · 混凝土')).toBeTruthy();
+      });
+      expect(service.listReceipts).toHaveBeenCalledWith({flowStatus: 'receiving'});
+      expect(screen.getByText('接样中')).toBeTruthy();
+    },
+  );
+
+  it('tap 行 → onOpenDetail(id)；新建接样 → onNew（装配面不挂 fn-ID）', async () => {
+    const onOpenDetail = jest.fn();
+    const onNew = jest.fn();
+    const service = makeService();
+    const screen = await render(
+      <ReceiptsListScreen service={service} onOpenDetail={onOpenDetail} onNew={onNew} />,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('接样单')).toBeTruthy();
+    });
+    await fireEvent.press(screen.getByText('新建接样'));
+    await fireEvent.press(screen.getByText('WT-2026-0801-01 · 混凝土'));
+    await waitFor(() => {
+      expect(onNew).toHaveBeenCalledTimes(1);
+      expect(onOpenDetail).toHaveBeenCalledWith('r1');
+    });
+  });
+});
+
+describe('接样详情屏（T5）', () => {
+  fnTest(['M03.F01.I02', 'M03.F01.I06'], '聚合渲染全字段 + 流程历史 2 条', async () => {
+    const service = makeService();
+    const screen = await render(
+      <ReceiptDetailScreen
+        service={service}
+        id="r1"
+        onEdit={jest.fn()}
+        onDeleted={jest.fn()}
+      />,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('接样单详情')).toBeTruthy();
+    });
+    expect(screen.getByText('WT-2026-0801-01')).toBeTruthy();
+    expect(screen.getByText('现场取样')).toBeTruthy();
+    expect(screen.getByText('流程历史')).toBeTruthy();
+    expect(screen.getByText('2026-12-15T11:00:00Z · 张三')).toBeTruthy();
+    expect(screen.getByText('2026-12-15T12:00:00Z · 李四')).toBeTruthy();
+    expect(service.getReceipt).toHaveBeenCalledWith('r1');
+    expect(service.getReceiptHistory).toHaveBeenCalledWith('r1');
+  });
+
+  fnTest(
+    ['M03.F01.I08'],
+    'receiving 阶段：提交 → actReceiving submit / 退回 → actReceiving return',
+    async () => {
+      const service = makeService();
+      const screen = await render(
+        <ReceiptDetailScreen
+          service={service}
+          id="r1"
+          onEdit={jest.fn()}
+          onDeleted={jest.fn()}
+        />,
+      );
+
+      await waitFor(() => {
+        expect(screen.getByText('接样单详情')).toBeTruthy();
+      });
+      await fireEvent.press(screen.getByText('提交'));
+      await waitFor(() => {
+        expect(service.actReceiving).toHaveBeenCalledWith({
+          ids: ['r1'],
+          action: 'submit',
+        });
+      });
+      await fireEvent.press(screen.getByText('退回'));
+      await waitFor(() => {
+        expect(service.actReceiving).toHaveBeenCalledWith({
+          ids: ['r1'],
+          action: 'return',
+        });
+      });
+    },
+  );
+
+  fnTest(
+    ['M03.F01.I05'],
+    'receiving 阶段：删除 → removeReceipt(id) → onDeleted',
+    async () => {
+      const onDeleted = jest.fn();
+      const service = makeService();
+      const screen = await render(
+        <ReceiptDetailScreen
+          service={service}
+          id="r1"
+          onEdit={jest.fn()}
+          onDeleted={onDeleted}
+        />,
+      );
+
+      await waitFor(() => {
+        expect(screen.getByText('接样单详情')).toBeTruthy();
+      });
+      await fireEvent.press(screen.getByText('删除'));
+      await waitFor(() => {
+        expect(service.removeReceipt).toHaveBeenCalledWith('r1');
+        expect(onDeleted).toHaveBeenCalledTimes(1);
+      });
+    },
+  );
+
+  it('receiving 阶段：编辑可见可点 → onEdit；非 receiving 阶段动作按钮隐藏（装配面）', async () => {
+    const onEdit = jest.fn();
+    const service = makeService({getReceipt: jest.fn().mockResolvedValue(makeReceipt())});
+    const screen = await render(
+      <ReceiptDetailScreen
+        service={service}
+        id="r1"
+        onEdit={onEdit}
+        onDeleted={jest.fn()}
+      />,
+    );
+    await waitFor(() => {
+      expect(screen.getByText('编辑')).toBeTruthy();
+    });
+    await fireEvent.press(screen.getByText('编辑'));
+    expect(onEdit).toHaveBeenCalledTimes(1);
+
+    const done = makeService({
+      getReceipt: jest.fn().mockResolvedValue(makeReceipt({flowStatus: 'completed'})),
+    });
+    const screen2 = await render(
+      <ReceiptDetailScreen
+        service={done}
+        id="r1"
+        onEdit={jest.fn()}
+        onDeleted={jest.fn()}
+      />,
+    );
+    await waitFor(() => {
+      expect(screen2.getByText('接样单详情')).toBeTruthy();
+    });
+    expect(screen2.queryByText('编辑')).toBeNull();
+    expect(screen2.queryByText('提交')).toBeNull();
+    expect(screen2.queryByText('删除')).toBeNull();
+  });
+});
+
+describe('接样表单屏（T5）', () => {
+  fnTest(
+    ['M03.F01.I03'],
+    '空必填 fail-fast：上屏「<字段名>不能为空」且 createReceipt 零调用',
+    async () => {
+      const service = makeService();
+      const screen = await render(
+        <ReceiptFormScreen service={service} onSaved={jest.fn()} />,
+      );
+
+      await fireEvent.press(screen.getByText('保存'));
+      await waitFor(() => {
+        expect(screen.getByText('委托书编号不能为空')).toBeTruthy();
+      });
+      expect(service.createReceipt).not.toHaveBeenCalled();
+    },
+  );
+
+  fnTest(
+    ['M03.F01.I03'],
+    '填齐 7 必填 → 保存 → createReceipt 收到装配 body → onSaved',
+    async () => {
+      const onSaved = jest.fn();
+      const service = makeService();
+      const screen = await render(
+        <ReceiptFormScreen service={service} onSaved={onSaved} />,
+      );
+
+      const fill = async (label: string, value: string): Promise<void> => {
+        await fireEvent.changeText(screen.getByPlaceholderText(label), value);
+      };
+      await fill('所属合同 ID', 'c1');
+      await fill('委托书编号', 'WT-2026-0801-01');
+      await fill('委托日期', '2026-12-15'); // 日期手填 YYYY-MM-DD
+      await fill('报告类别代码', 'CAT-01');
+      await fill('送检人', '张三');
+      await fill('样品来源', '现场取样');
+      await fill('检测类别', '混凝土');
+      await fireEvent.press(screen.getByText('保存'));
+
+      await waitFor(() => {
+        expect(service.createReceipt).toHaveBeenCalledTimes(1);
+      });
+      expect(service.createReceipt).toHaveBeenCalledWith({
+        contractId: 'c1',
+        commissionCode: 'WT-2026-0801-01',
+        commissionDate: '2026-12-15',
+        categoryCode: 'CAT-01',
+        receivedBy: '张三',
+        sampleSource: '现场取样',
+        testCategory: '混凝土',
+      });
+      expect(onSaved).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  fnTest(
+    ['M03.F01.I04'],
+    '编辑态（targetId）：预填 + 保存 → updateReceipt(id, body) → onSaved',
+    async () => {
+      const onSaved = jest.fn();
+      const service = makeService();
+      const screen = await render(
+        <ReceiptFormScreen service={service} targetId="r1" onSaved={onSaved} />,
+      );
+
+      await waitFor(() => {
+        expect(screen.getByDisplayValue('WT-2026-0801-01')).toBeTruthy();
+      });
+      await fireEvent.changeText(
+        screen.getByPlaceholderText('委托书编号'),
+        'WT-2026-0801-02',
+      );
+      await fireEvent.press(screen.getByText('保存'));
+
+      await waitFor(() => {
+        expect(service.updateReceipt).toHaveBeenCalledTimes(1);
+      });
+      expect(service.updateReceipt).toHaveBeenCalledWith('r1', {
+        commissionCode: 'WT-2026-0801-02',
+      });
+      expect(onSaved).toHaveBeenCalledTimes(1);
+    },
+  );
+});
+
+describe('App 接样路由（T5 装配面，不挂 fn-ID）', () => {
+  function makeAuthService(): AuthService {
+    return {
+      login: jest.fn().mockResolvedValue({id: 'u1', username: 'alice'}),
+      me: jest.fn().mockRejectedValue(new Error('本测试未消费 me')),
+      refresh: jest.fn().mockRejectedValue(new Error('本测试未消费 refresh')),
+      switchTenant: jest.fn().mockRejectedValue(new Error('本测试未消费 switchTenant')),
+      logout: jest.fn().mockResolvedValue(undefined),
+    };
+  }
+
+  it('登录 → 接样列表入口 → 接样单列表屏（新建接样 可见）', async () => {
+    const service = makeService();
+    const screen = await render(
+      <App
+        authService={makeAuthService()}
+        backendStore={await makeBackendStore('aspnetcore')}
+        receiptService={service}
+      />,
+    );
+
+    await fireEvent.changeText(screen.getByPlaceholderText('用户名'), 'alice');
+    await fireEvent.changeText(screen.getByPlaceholderText('密码'), 'dev123456');
+    await fireEvent.press(screen.getByText('登录'));
+    await waitFor(() => {
+      expect(screen.getByText('接样列表')).toBeTruthy();
+    });
+
+    await fireEvent.press(screen.getByTestId('home-entry-receipts'));
+    await waitFor(() => {
+      expect(screen.getByText('接样单')).toBeTruthy();
+      expect(screen.getByText('新建接样')).toBeTruthy();
+    });
+    expect(service.listReceipts).toHaveBeenCalledWith({flowStatus: 'receiving'});
+  });
+});

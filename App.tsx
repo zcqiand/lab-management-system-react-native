@@ -13,6 +13,13 @@ import {createAsyncStorageAdapter} from './src/config/async-storage-adapter';
 import {KNOWN_BACKENDS} from './src/config/backend-registry';
 import {ConfigScreen} from './src/features/config/config-screen';
 import {HomeScreen, type HomeRouteKey} from './src/features/home/home-screen';
+import {ReceiptsListScreen} from './src/features/receipts/receipts-list-screen';
+import {ReceiptDetailScreen} from './src/features/receipts/receipt-detail-screen';
+import {ReceiptFormScreen} from './src/features/receipts/receipt-form-screen';
+import {
+  createReceiptService,
+  type ReceiptService,
+} from './src/features/receipts/receipt-service';
 import type {CurrentUser, MyTenant} from './src/api/endpoints/model';
 
 interface AppProps {
@@ -22,6 +29,14 @@ interface AppProps {
   backendStore?: BackendStore;
   /** 测试注入口：缺省内存 session——切换后端清会话断言用（T3） */
   session?: Session;
+  /** 测试注入口：缺省装配真实 ReceiptService（T5 接样三屏路由） */
+  receiptService?: ReceiptService;
+}
+
+/** 工作台子路由：null=工作台本体；receipts 三态=list/detail/form（T5 起）。 */
+interface ReceiptRoute {
+  screen: 'list' | 'detail' | 'form';
+  detailId?: string;
 }
 
 // composition root：会话/认证/后端配置装配 + 四态路由渲染。业务组件归 src/ 分层。
@@ -32,9 +47,11 @@ function App({
   authService,
   backendStore,
   session: sessionProp,
+  receiptService,
 }: AppProps): React.JSX.Element {
   const [session] = useState(() => sessionProp ?? createSession());
   const [auth] = useState(() => authService ?? createAuthService({session}));
+  const [receipts] = useState(() => receiptService ?? createReceiptService({session}));
   const [store] = useState(
     () => backendStore ?? new BackendStore(createAsyncStorageAdapter()),
   );
@@ -45,6 +62,8 @@ function App({
   const [loggingOut, setLoggingOut] = useState(false);
   /** 工作台路由（T5-T7 逐屏接线；null=工作台本体） */
   const [route, setRoute] = useState<HomeRouteKey | null>(null);
+  /** 接样子路由（T5）：列表 → 详情 → 表单 */
+  const [receiptRoute, setReceiptRoute] = useState<ReceiptRoute | null>(null);
 
   useEffect(() => {
     let alive = true;
@@ -72,6 +91,7 @@ function App({
     setUser(null);
     setReconfiguring(false);
     setRoute(null);
+    setReceiptRoute(null);
   };
 
   const handleSwitchBackend = async (key: string): Promise<void> => {
@@ -81,6 +101,7 @@ function App({
     setConfiguredKey(key);
     setUser(null);
     setRoute(null);
+    setReceiptRoute(null);
   };
 
   const handleReconfigure = (): void => {
@@ -103,6 +124,7 @@ function App({
       setUser(null); // 网络失败也要回登录屏——本地会话不残留（同 auth-service 纪律）
       setLoggingOut(false);
       setRoute(null);
+      setReceiptRoute(null);
     }
   };
 
@@ -121,6 +143,9 @@ function App({
     : configuredKey !== undefined
     ? 'login'
     : 'unconfigured';
+  // 接样子路由：入口首次进入缺省列表态（receiptRoute 与 route 分置，退出各自清）
+  const effectiveReceiptRoute: ReceiptRoute | null =
+    route === 'receipts' ? receiptRoute ?? {screen: 'list'} : null;
 
   return (
     <SafeAreaView style={styles.root}>
@@ -138,8 +163,32 @@ function App({
           onSwitchBackend={handleSwitchBackend}
           onReconfigure={handleReconfigure}
         />
+      ) : effectiveReceiptRoute ? (
+        /* T5 接样三态：列表 → 详情 → 表单（返回语义经 onOpenDetail/onEdit/onSaved 回退） */
+        effectiveReceiptRoute.screen === 'list' ? (
+          <ReceiptsListScreen
+            service={receipts}
+            onOpenDetail={id => setReceiptRoute({screen: 'detail', detailId: id})}
+            onNew={() => setReceiptRoute({screen: 'form'})}
+          />
+        ) : effectiveReceiptRoute.screen === 'detail' ? (
+          <ReceiptDetailScreen
+            service={receipts}
+            id={effectiveReceiptRoute.detailId ?? ''}
+            onEdit={() =>
+              setReceiptRoute({screen: 'form', detailId: effectiveReceiptRoute.detailId})
+            }
+            onDeleted={() => setReceiptRoute({screen: 'list'})}
+          />
+        ) : (
+          <ReceiptFormScreen
+            service={receipts}
+            targetId={effectiveReceiptRoute.detailId}
+            onSaved={() => setReceiptRoute({screen: 'list'})}
+          />
+        )
       ) : route ? (
-        /* T5-T7 逐屏接线占位（receipts/assign/review/approval） */
+        /* T6-T7 逐屏接线占位（assign/review/approval） */
         <Text>开发中…</Text>
       ) : user ? (
         <HomeScreen
