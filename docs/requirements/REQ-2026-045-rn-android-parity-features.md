@@ -85,3 +85,4 @@
 ## 验收记录
 
 - 人工验收通过（2026-12-15）：suite `gate.py -p lab-management-system-react-native` L0-L5 全绿（exit 0）；jest 210/210；`maestro test maestro/login-smoke.yaml` 与 `maestro test maestro/feature-smoke.yaml` 双流 exit 0，回执 `_work/2026-12-15-t8-maestro-login-smoke.log` / `_work/2026-12-15-t8-maestro-feature-smoke.log`（真机航迹：配置屏→登录链→工作台→四屏进入/返回→登出回环）。
+- 修复波复验通过（2026-12-15，用户真机实测「界面没有铺全手机界面」→ da910cd）：登录屏/安排弹层去屏内 center/钉宽（android fillMaxWidth 正典对齐），门 L0-L5 全绿，jest 213/213，双 Maestro 流复跑 exit 0，回执 `_work/2026-12-15-t8b-maestro-login-smoke.log` / `_work/2026-12-15-t8b-maestro-feature-smoke.log`。
