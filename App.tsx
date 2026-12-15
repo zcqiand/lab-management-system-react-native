@@ -3,7 +3,7 @@
  */
 
 import React, {useEffect, useState} from 'react';
-import {Pressable, SafeAreaView, StatusBar, StyleSheet, Text, View} from 'react-native';
+import {SafeAreaView, StatusBar, StyleSheet, Text} from 'react-native';
 import {createSession, type Session} from './src/session/session';
 import {createAuthService, type AuthService} from './src/features/auth/auth-service';
 import {LoginScreen} from './src/features/auth/login-screen';
@@ -12,6 +12,8 @@ import {BackendStore} from './src/config/backend-store';
 import {createAsyncStorageAdapter} from './src/config/async-storage-adapter';
 import {KNOWN_BACKENDS} from './src/config/backend-registry';
 import {ConfigScreen} from './src/features/config/config-screen';
+import {HomeScreen, type HomeRouteKey} from './src/features/home/home-screen';
+import type {CurrentUser, MyTenant} from './src/api/endpoints/model';
 
 interface AppProps {
   /** 测试注入口：缺省装配真实 session + orval client 链（composition root 不堆业务） */
@@ -24,7 +26,8 @@ interface AppProps {
 
 // composition root：会话/认证/后端配置装配 + 四态路由渲染。业务组件归 src/ 分层。
 // 四态 = hydrating / unconfigured / login / home（spec builder check 裁定）。
-// 锚文本（Maestro T8 依赖）：加载中… / 配置 / 保存 / 已登录 / 用户: <username> / 登出。
+// 锚文本（Maestro T8 依赖）：加载中… / 配置 / 保存 / 用户名 / 密码 / 登录 / 登出 /
+// 登出中…；home 锚归 HomeScreen（实验室管理/接样列表/…，T4 起）。
 function App({
   authService,
   backendStore,
@@ -38,8 +41,10 @@ function App({
   const [hydrated, setHydrated] = useState(false);
   const [configuredKey, setConfiguredKey] = useState<string | undefined>(undefined);
   const [reconfiguring, setReconfiguring] = useState(false);
-  const [user, setUser] = useState<{id: string; username: string} | null>(null);
+  const [user, setUser] = useState<CurrentUser | null>(null);
   const [loggingOut, setLoggingOut] = useState(false);
+  /** 工作台路由（T5-T7 逐屏接线；null=工作台本体） */
+  const [route, setRoute] = useState<HomeRouteKey | null>(null);
 
   useEffect(() => {
     let alive = true;
@@ -66,6 +71,7 @@ function App({
     setConfiguredKey(key);
     setUser(null);
     setReconfiguring(false);
+    setRoute(null);
   };
 
   const handleSwitchBackend = async (key: string): Promise<void> => {
@@ -74,10 +80,16 @@ function App({
     setBackendKeyReader(() => store.selectedKey);
     setConfiguredKey(key);
     setUser(null);
+    setRoute(null);
   };
 
   const handleReconfigure = (): void => {
     setReconfiguring(true); // 会话保留到下次保存时清——android reconfigure 同构
+  };
+
+  const handleSwitchTenant = async (tenantId: string): Promise<void> => {
+    await auth.switchTenant(tenantId); // 会话已换发（applySwitchTenant）
+    setUser(u => (u ? {...u} : u)); // 触发重渲染读新 snapshot（currentTenantId 跟随 ✓）
   };
 
   const handleLogout = async (): Promise<void> => {
@@ -90,12 +102,16 @@ function App({
     } finally {
       setUser(null); // 网络失败也要回登录屏——本地会话不残留（同 auth-service 纪律）
       setLoggingOut(false);
+      setRoute(null);
     }
   };
 
   // 派生路由：hydrating 优先，reconfiguring 强制回配置屏，user 恒为 home，
-  // 其次按是否已配置分 login/unconfigured。
+  // 其次按是否已配置分 login/unconfigured。租户面每次渲染读会话快照。
   const backendLabel = KNOWN_BACKENDS.find(b => b.key === configuredKey)?.label;
+  const snap = session.snapshot();
+  const tenants: MyTenant[] = snap?.tenants ?? [];
+  const currentTenantId = snap?.currentTenantId;
   const phase: 'hydrating' | 'unconfigured' | 'login' | 'home' = !hydrated
     ? 'hydrating'
     : reconfiguring
@@ -122,16 +138,20 @@ function App({
           onSwitchBackend={handleSwitchBackend}
           onReconfigure={handleReconfigure}
         />
-      ) : (
-        /* T3 接线后端切换器 props；T4 user 分支换 HomeScreen */
-        <View style={styles.sessionBox}>
-          <Text style={styles.title}>已登录</Text>
-          <Text style={styles.hint}>用户: {user?.username}</Text>
-          <Pressable style={styles.button} onPress={handleLogout} disabled={loggingOut}>
-            <Text style={styles.buttonText}>{loggingOut ? '登出中…' : '登出'}</Text>
-          </Pressable>
-        </View>
-      )}
+      ) : route ? (
+        /* T5-T7 逐屏接线占位（receipts/assign/review/approval） */
+        <Text>开发中…</Text>
+      ) : user ? (
+        <HomeScreen
+          user={user}
+          tenants={tenants}
+          currentTenantId={currentTenantId}
+          backendLabel={backendLabel ?? ''}
+          onLogout={handleLogout}
+          onNavigate={setRoute}
+          onSwitchTenant={handleSwitchTenant}
+        />
+      ) : null}
     </SafeAreaView>
   );
 }

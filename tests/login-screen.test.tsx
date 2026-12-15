@@ -1,7 +1,7 @@
 /**
  * 登录屏渲染契约（Task 4，装配面不挂 fn-ID——1.A⑯ 人裁先例，不进 trace 不欠账）。
  *
- * 五条锚点全部是 Task 5 Maestro 依赖的可见文本：用户名/密码/登录/已登录/用户: alice/登出。
+ * 锚点全部是 Task 8 Maestro 依赖的可见文本：用户名/密码/登录/实验室管理/alice/登出。
  * auth 注入 mock——App 是 composition root，测试经可选 authService prop 注入。
  * RNTL v14：render/fireEvent 全 async（React 19 并发根），一律 await。
  */
@@ -35,7 +35,7 @@ describe('登录屏（App 装配面）', () => {
     expect(screen.getByText('登录')).toBeTruthy();
   });
 
-  it('输入 alice/dev123456 登录成功 → 已登录 + 用户: alice', async () => {
+  it('输入 alice/dev123456 登录成功 → 工作台 + 资料 alice', async () => {
     const auth = makeAuthService();
     const screen = await render(
       <App authService={auth} backendStore={await makeBackendStore('aspnetcore')} />,
@@ -46,9 +46,9 @@ describe('登录屏（App 装配面）', () => {
     await fireEvent.press(screen.getByText('登录'));
 
     await waitFor(() => {
-      expect(screen.getByText('已登录')).toBeTruthy();
+      expect(screen.getByText('实验室管理')).toBeTruthy(); // T4 起 home=HomeScreen 工作台
     });
-    expect(screen.getByText('用户: alice')).toBeTruthy();
+    expect(screen.getByText('alice')).toBeTruthy();
     expect(auth.login).toHaveBeenCalledTimes(1);
   });
 
@@ -78,7 +78,7 @@ describe('登录屏（App 装配面）', () => {
     await fireEvent.changeText(screen.getByPlaceholderText('用户名'), 'alice');
     await fireEvent.changeText(screen.getByPlaceholderText('密码'), 'dev123456');
     await fireEvent.press(screen.getByText('登录'));
-    await waitFor(() => expect(screen.getByText('已登录')).toBeTruthy());
+    await waitFor(() => expect(screen.getByText('实验室管理')).toBeTruthy());
 
     await fireEvent.press(screen.getByText('登出'));
     await waitFor(() => expect(screen.getByPlaceholderText('用户名')).toBeTruthy());
@@ -101,7 +101,7 @@ describe('登录屏（App 装配面）', () => {
     await fireEvent.changeText(screen.getByPlaceholderText('用户名'), 'alice');
     await fireEvent.changeText(screen.getByPlaceholderText('密码'), 'dev123456');
     await fireEvent.press(screen.getByText('登录'));
-    await waitFor(() => expect(screen.getByText('已登录')).toBeTruthy());
+    await waitFor(() => expect(screen.getByText('实验室管理')).toBeTruthy());
 
     // pending promise 期间 fireEvent.press 不落定（v14 act 等 handler 链）——
     // 先派发不 await，断言 busy 态，再放行 promise 收尾。
