@@ -286,8 +286,13 @@ function App({
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-    alignItems: 'center',
+    // justifyContent 留给 hydrating 单 Text 居中；flex:1 屏根填满后 centering 不生效。
     justifyContent: 'center',
+    // 禁 alignItems:'center'（T8 实付指纹）：center 会把 flex:1 屏根压成内容宽窄柱
+    // （640px/1080），home 2×2 入口卡挤到单字一行，第二行单元 a11y bounds 反转
+    // （top>bottom）→ Maestro 判不可见弃节点（tap 报告审核 Element not found）。
+    // 屏根一律通栏拉伸，宽度编排归各屏自己。
+    paddingTop: StatusBar.currentHeight ?? 0,
   },
   sessionBox: {
     alignItems: 'center',

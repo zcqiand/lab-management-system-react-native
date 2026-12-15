@@ -1,6 +1,7 @@
 # Maestro UI 冒烟正件 — 登录链（lab-management-system-react-native）
 # 前置：lab aspnetcore(5204) + saas nextjs(5101) 两跳在跑（PG 54321 就绪），
-#       模拟器（adb reverse tcp:8081 tcp:8081），Metro 带烘焙 env 起栈（docs/manual-test.md §③）。
+#       模拟器（adb reverse tcp:8081 tcp:8081），Metro 无 env 起栈（docs/manual-test.md §③）。
+#       env 烘焙已退役（2026-12-15 批）：后端在配置屏运行时选择，AsyncStorage 持久化。
 # 模拟器经 10.0.2.2 访问宿主机 localhost。凭据=saas IdP dev 凭据 alice/dev123456。
 # 运行：maestro test maestro/login-smoke.yaml
 # 注意：applicationId 与 Kotlin 包名分离——真类路径 io.xr.labmanagement.rn/com.rnsurfacegen.MainActivity，
@@ -10,10 +11,20 @@ name: login-smoke
 ---
 - launchApp:
     clearState: true
-# RN debug 冷启动 + Metro 首载慢（lab-android POC 同款指纹），必须等屏真出现
+# RN debug 冷启动 + Metro 首载慢（lab-android POC 同款指纹），必须等屏真出现；
+# clearState 清掉 AsyncStorage → 首屏必是配置屏（android NeedsSetup 同构）
 - extendedWaitUntil:
-    visible: "用户名"
+    visible: "配置"
     timeout: 60000
+# 运行时选后端：tap aspnetcore 行 → 保存（保存即清会话，android saveConfig 同款）。
+# 行 tap 用 testID（backend-row-aspnetcore）——行文本是长串
+# 「ASP.NET Core · http://10.0.2.2:5204」，Maestro tapOn 裸串按全串正则匹配，
+# 子串不命中（2026-12-15 首航指纹）
+- tapOn:
+    id: "backend-row-aspnetcore"
+- tapOn: "保存"
+# 登录屏出现（保存后由配置屏转入）
+- assertVisible: "用户名"
 # Gboard 悬浮工具条会压住下一字段的 tap 落点（lab-android POC 三连败指纹），
 # 每字段输完收键盘再点下一字段
 - tapOn: "用户名"
@@ -24,8 +35,10 @@ name: login-smoke
 - hideKeyboard
 # RN 登录屏无「登录」标题复用歧义（native 屏才有同文本双命中），免 index
 - tapOn: "登录"
-- assertVisible: "已登录"
-- assertVisible: "用户: alice"
+# 登录成功进工作台（T4），锚=顶栏标题
+- extendedWaitUntil:
+    visible: "实验室管理"
+    timeout: 30000
 # 登出回环全链：登出 → 回登录屏
 - tapOn: "登出"
 - assertVisible: "用户名"

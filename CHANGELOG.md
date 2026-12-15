@@ -4,6 +4,24 @@
 
 ## [Unreleased]
 
+- feat: **T8 收链——Maestro 双流真航 + 两个真 UX 缺陷修复 + GA 翻转（2026-12-15，REQ-2026-045 收官）**——
+  ① `maestro/login-smoke.yaml` 更新（15 步：配置屏选后端→登录链→工作台→登出回环）+
+  `maestro/feature-smoke.yaml` 新建（31 步：登录后四功能入口逐屏进入/返回→登出回环），
+  双流真机 exit 0，回执 `_work/2026-12-15-t8-maestro-*.log`；② **修复一：状态条窗口
+  遮盖**——edge-to-edge（Android 15 targetSdk 35）下 RN 内建 SafeAreaView 不生效，
+  顶栏渲染进状态条窗口条带 → 节点 visibleToUser=false，Maestro 整节点弃掉（uiautomator
+  dump 却可见）。App 根 SafeAreaView 加 `paddingTop: StatusBar.currentHeight`；生死线
+  =节点露出于状态条下沿（露几像素幸存，全盖即弃）；③ **修复二：根 alignItems:'center'
+  挤压**——App 根 center 把 flex:1 屏根压成内容宽窄柱（640px/1080），home 2×2 入口卡
+  挤到单字一行，第二行单元 a11y bounds 反转（top>bottom 负高度）→ Maestro 弃节点
+  （工作台只见两格）。去 alignItems:'center'，屏根通栏拉伸；④ 三队列屏返回钮补
+  testID `back-button`（Maestro 按 id tap，锚文本漂移免疫）；⑤ SOP §⑤ 指纹表新增两行
+  （状态条遮盖 / alignItems 挤压，均注「App.tsx 已修」）；⑥ REQ-2026-045 落
+  docs/requirements/（状态 已验收，验收记录含门 L0-L5 全绿 + jest 210/210 + 双流
+  exit 0）；⑦ 树 GA 翻转 M03.F05.I04 / M03.F06.I04 开发中→已上线（免批类③，tree_change
+  --apply，一次性令牌两枚分两次写入——首枚耗于 F05.I04 后 F06.I04 被 hook 拦，重提案
+  补翻转，焚账自查过）。门 L0-L5 全绿，jest 210/210。
+
 - feat: **运行时后端配置层 + env 烘焙退役（2026-12-15，RN 四功能对齐 android 批 T1）**——
   七栈注册表 `src/config/backend-registry.ts`（正典镜像 react backend-config.ts，
   label 与 android BackendSelectorTest 逐字同源；dev 表 10.0.2.2:5201/04/05/06/07/

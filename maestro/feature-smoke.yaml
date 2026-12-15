@@ -1,0 +1,73 @@
+# Maestro UI 冒烟正件 — 四功能屏回环（lab-management-system-react-native，T8）
+# 前置同 login-smoke（docs/manual-test.md §①-§④）。
+# 流：配置屏选 aspnetcore → 登录 → 工作台四入口逐个进入断言锚文本 → 返回 → 登出回环。
+# 锚选取：接样列表=新建接样（列表屏独有）；任务分配=标题+id back-button（标题与入口同名）；
+# 报告审核=未审核 chip（独有）；报告批准=未批准 chip（独有）。
+# 返回一律按 id back-button 点——Maestro 快照会把顶栏 Pressable 内 Text 子节点剥掉
+# （uiautomator dump 可见而 Maestro 树缺失，2026-12-15 首航指纹），text 匹配必空。
+# 运行：maestro test maestro/feature-smoke.yaml
+appId: io.xr.labmanagement.rn
+name: feature-smoke
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: "配置"
+    timeout: 60000
+- tapOn:
+    id: "backend-row-aspnetcore"
+- tapOn: "保存"
+- assertVisible: "用户名"
+- tapOn: "用户名"
+- inputText: "alice"
+- hideKeyboard
+- tapOn: "密码"
+- inputText: "dev123456"
+- hideKeyboard
+- tapOn: "登录"
+- extendedWaitUntil:
+    visible: "实验室管理"
+    timeout: 30000
+# ── 接样列表 ──
+- tapOn: "接样列表"
+- extendedWaitUntil:
+    visible: "新建接样"
+    timeout: 30000
+- tapOn:
+    id: "back-button"
+- extendedWaitUntil:
+    visible: "实验室管理"
+    timeout: 30000
+# ── 任务分配 ──（标题与入口同名，等待仅做稳定门；真门=下方 id back-button tap）
+- tapOn: "任务分配"
+- extendedWaitUntil:
+    visible: "任务分配"
+    timeout: 30000
+- tapOn:
+    id: "back-button"
+- extendedWaitUntil:
+    visible: "实验室管理"
+    timeout: 30000
+# ── 报告审核 ──
+- tapOn: "报告审核"
+- extendedWaitUntil:
+    visible: "未审核"
+    timeout: 30000
+- tapOn:
+    id: "back-button"
+- extendedWaitUntil:
+    visible: "实验室管理"
+    timeout: 30000
+# ── 报告批准 ──
+- tapOn: "报告批准"
+- extendedWaitUntil:
+    visible: "未批准"
+    timeout: 30000
+- tapOn:
+    id: "back-button"
+- extendedWaitUntil:
+    visible: "实验室管理"
+    timeout: 30000
+# ── 登出回环 ──
+- tapOn: "登出"
+- assertVisible: "用户名"

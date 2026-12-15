@@ -84,7 +84,7 @@ export function ReportQueueScreen({
   return (
     <ScrollView style={styles.root} contentContainerStyle={styles.content}>
       <View style={styles.topBar}>
-        <Pressable style={styles.backButton} onPress={onBack}>
+        <Pressable style={styles.backButton} onPress={onBack} testID="back-button">
           <Text style={styles.backText}>返回</Text>
         </Pressable>
         <Text style={styles.title}>{meta.title}</Text>

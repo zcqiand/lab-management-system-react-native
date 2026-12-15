@@ -165,7 +165,7 @@
 | 子项 ID | 名称 | 类型 | 交付 | 说明 | 状态 |
 |---|---|---|---|---|---|
 | M03.F05.I02 | 报告审核-查看详情（React Native 消费面） | 按钮 | 仅前端 | `receiptsGetReceipt` 消费 GET /api/receipts/{id}（F01.I02 共端点）。测试锚 `tests/report-flow.test.ts` | 开发中 |
-| M03.F05.I04 | 报告审核三态过滤器（React Native 消费面） | 按钮 | 仅前端 | `flowStatusForFilter` 三态（当前/下一阶段/全部），review→approval。测试锚 `tests/report-flow.test.ts` | 开发中 |
+| M03.F05.I04 | 报告审核三态过滤器（React Native 消费面） | 按钮 | 仅前端 | `flowStatusForFilter` 三态（当前/下一阶段/全部），review→approval。测试锚 `tests/report-flow.test.ts` | 已上线 |
 | M03.F05.I07 | 报告审核-提交（React Native 消费面） | 接口 | 前端+后端 | `receiptsActFlowReview` 消费 POST /api/receipts/review/act；三动作统一，operator 会话注入。测试锚 `tests/report-flow.test.ts` | 已上线 |
 
 ### M03.F06 报告批准
@@ -175,7 +175,7 @@
 | 子项 ID | 名称 | 类型 | 交付 | 说明 | 状态 |
 |---|---|---|---|---|---|
 | M03.F06.I02 | 报告批准-查看详情（React Native 消费面） | 按钮 | 前端+后端 | `receiptsGetReceipt` 消费 GET /api/receipts/{id}（F01.I02 共端点）。测试锚 `tests/report-flow.test.ts` | 开发中 |
-| M03.F06.I04 | 报告批准三态过滤器（React Native 消费面） | 按钮 | 仅前端 | `flowStatusForFilter` 三态（当前/下一阶段/全部），approval→issuance。测试锚 `tests/report-flow.test.ts` | 开发中 |
+| M03.F06.I04 | 报告批准三态过滤器（React Native 消费面） | 按钮 | 仅前端 | `flowStatusForFilter` 三态（当前/下一阶段/全部），approval→issuance。测试锚 `tests/report-flow.test.ts` | 已上线 |
 | M03.F06.I05 | 报告批准-提交（React Native 消费面） | 接口 | 前端+后端 | `receiptsActFlowApprove` 消费 POST /api/receipts/approve/act；三动作统一，operator 会话注入。测试锚 `tests/report-flow.test.ts` | 已上线 |
 
 ### M03.F07 报告发放
