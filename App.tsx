@@ -4,7 +4,7 @@
 
 import React, {useEffect, useState} from 'react';
 import {Pressable, SafeAreaView, StatusBar, StyleSheet, Text, View} from 'react-native';
-import {createSession} from './src/session/session';
+import {createSession, type Session} from './src/session/session';
 import {createAuthService, type AuthService} from './src/features/auth/auth-service';
 import {LoginScreen} from './src/features/auth/login-screen';
 import {setBackendKeyReader} from './src/config/app-config';
@@ -18,19 +18,26 @@ interface AppProps {
   authService?: AuthService;
   /** 测试注入口：缺省装配 AsyncStorage 持久化 store（T2 四态路由） */
   backendStore?: BackendStore;
+  /** 测试注入口：缺省内存 session——切换后端清会话断言用（T3） */
+  session?: Session;
 }
 
 // composition root：会话/认证/后端配置装配 + 四态路由渲染。业务组件归 src/ 分层。
 // 四态 = hydrating / unconfigured / login / home（spec builder check 裁定）。
 // 锚文本（Maestro T8 依赖）：加载中… / 配置 / 保存 / 已登录 / 用户: <username> / 登出。
-function App({authService, backendStore}: AppProps): React.JSX.Element {
-  const [session] = useState(() => createSession());
+function App({
+  authService,
+  backendStore,
+  session: sessionProp,
+}: AppProps): React.JSX.Element {
+  const [session] = useState(() => sessionProp ?? createSession());
   const [auth] = useState(() => authService ?? createAuthService({session}));
   const [store] = useState(
     () => backendStore ?? new BackendStore(createAsyncStorageAdapter()),
   );
   const [hydrated, setHydrated] = useState(false);
   const [configuredKey, setConfiguredKey] = useState<string | undefined>(undefined);
+  const [reconfiguring, setReconfiguring] = useState(false);
   const [user, setUser] = useState<{id: string; username: string} | null>(null);
   const [loggingOut, setLoggingOut] = useState(false);
 
@@ -57,6 +64,20 @@ function App({authService, backendStore}: AppProps): React.JSX.Element {
     await store.select(key);
     setBackendKeyReader(() => store.selectedKey);
     setConfiguredKey(key);
+    setUser(null);
+    setReconfiguring(false);
+  };
+
+  const handleSwitchBackend = async (key: string): Promise<void> => {
+    await store.select(key);
+    session.clear(); // 换后端必清会话——旧 token 对新后端无意义（android selectBackend 同款）
+    setBackendKeyReader(() => store.selectedKey);
+    setConfiguredKey(key);
+    setUser(null);
+  };
+
+  const handleReconfigure = (): void => {
+    setReconfiguring(true); // 会话保留到下次保存时清——android reconfigure 同构
   };
 
   const handleLogout = async (): Promise<void> => {
@@ -72,9 +93,13 @@ function App({authService, backendStore}: AppProps): React.JSX.Element {
     }
   };
 
-  // 派生路由：hydrating 优先，user 恒为 home，其次按是否已配置分 login/unconfigured。
+  // 派生路由：hydrating 优先，reconfiguring 强制回配置屏，user 恒为 home，
+  // 其次按是否已配置分 login/unconfigured。
+  const backendLabel = KNOWN_BACKENDS.find(b => b.key === configuredKey)?.label;
   const phase: 'hydrating' | 'unconfigured' | 'login' | 'home' = !hydrated
     ? 'hydrating'
+    : reconfiguring
+    ? 'unconfigured'
     : user
     ? 'home'
     : configuredKey !== undefined
@@ -89,7 +114,14 @@ function App({authService, backendStore}: AppProps): React.JSX.Element {
       ) : phase === 'unconfigured' ? (
         <ConfigScreen backends={KNOWN_BACKENDS} onSave={handleSaveConfig} />
       ) : phase === 'login' ? (
-        <LoginScreen authService={auth} onLoggedIn={setUser} />
+        <LoginScreen
+          authService={auth}
+          onLoggedIn={setUser}
+          backendKey={configuredKey}
+          backendLabel={backendLabel}
+          onSwitchBackend={handleSwitchBackend}
+          onReconfigure={handleReconfigure}
+        />
       ) : (
         /* T3 接线后端切换器 props；T4 user 分支换 HomeScreen */
         <View style={styles.sessionBox}>

@@ -5,10 +5,11 @@
  * RNTL v14：render/fireEvent 全 async。
  */
 import React from 'react';
-import {render, waitFor} from '@testing-library/react-native';
+import {fireEvent, render, waitFor} from '@testing-library/react-native';
 import {describe, expect, it} from '@jest/globals';
 import App from '../App';
 import type {AuthService} from '../src/features/auth/auth-service';
+import type {Session} from '../src/session/session';
 import {BackendStore, type KeyValueStorage} from '../src/config/backend-store';
 import {makeBackendStore} from './helpers/test-backend';
 
@@ -19,6 +20,21 @@ function makeAuthService(): AuthService {
     refresh: jest.fn().mockRejectedValue(new Error('本测试未消费 refresh')),
     switchTenant: jest.fn().mockRejectedValue(new Error('本测试未消费 switchTenant')),
     logout: jest.fn().mockResolvedValue(undefined),
+  };
+}
+
+/** Session mock：clear/spy 可观测（T3 切后端清会话断言用）。 */
+function makeSessionMock(): Session {
+  return {
+    snapshot: jest.fn(() => null),
+    applyLogin: jest.fn(),
+    applySession: jest.fn(),
+    applyRefresh: jest.fn(),
+    applySwitchTenant: jest.fn(),
+    clear: jest.fn(),
+    authHeaders: jest.fn(() => {
+      throw new Error('未登录：无 token 不得发鉴权请求');
+    }),
   };
 }
 
@@ -68,5 +84,31 @@ describe('App 四态路由', () => {
 
     await waitFor(() => expect(screen.getByPlaceholderText('用户名')).toBeTruthy());
     expect(screen.queryByText('配置')).toBeNull();
+  });
+
+  it('登录屏态切换后端 → 停在登录屏 + 旧会话失效（session.clear 已调）+ store 已切', async () => {
+    const auth = makeAuthService();
+    const store = await makeBackendStore('aspnetcore');
+    const session = makeSessionMock();
+    const screen = await render(
+      <App authService={auth} backendStore={store} session={session} />,
+    );
+
+    await waitFor(() => expect(screen.getByPlaceholderText('用户名')).toBeTruthy());
+
+    // 切换后端：Modal → Next.js 行 → 仍在登录屏（换后端后端，未登录所以无 home 可回）
+    await fireEvent.press(screen.getByText('切换后端'));
+    await waitFor(() => {
+      expect(screen.getByText('Next.js API · http://10.0.2.2:5201')).toBeTruthy();
+    });
+    await fireEvent.press(screen.getByText(/Next\.js API/));
+
+    await waitFor(() => {
+      expect(screen.getByText('当前后端：Next.js API')).toBeTruthy();
+    });
+    expect(screen.getByPlaceholderText('用户名')).toBeTruthy(); // 仍在登录屏
+    expect(store.selectedKey).toBe('nextjs'); // store 已切
+    expect(session.clear).toHaveBeenCalledTimes(1); // 旧会话失效——切后端必清会话
+    expect(screen.queryByText('配置')).toBeNull(); // 不误入配置屏（reconfigure 才去）
   });
 });

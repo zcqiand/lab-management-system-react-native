@@ -3,26 +3,41 @@
  *
  * 提交链：assembleLoginRequest fail-fast（空白即抛，不发请求）→ authService.login。
  * 失败信息原样透出（message 优先，形状见 auth-service fail()）。
- * 锚文本（Task 5 Maestro 依赖）：用户名 / 密码 / 登录。
+ * 锚文本（Task 5 Maestro 依赖）：用户名 / 密码 / 登录 / 切换后端 / 重新配置。
+ * 后端切换器（T3）：当前后端 label + Modal 七栈行（同值行 disabled）——android
+ * BackendPickerSection 同构；后端清单直吃 backend-registry（正典七栈单源）。
  */
 import React, {useState} from 'react';
-import {Pressable, StyleSheet, Text, TextInput, View} from 'react-native';
+import {Modal, Pressable, StyleSheet, Text, TextInput, View} from 'react-native';
 import {assembleLoginRequest} from './login-form';
+import {KNOWN_BACKENDS} from '../../config/backend-registry';
 import type {AuthService} from './auth-service';
 
 interface LoginScreenProps {
   authService: AuthService;
   onLoggedIn: (user: {id: string; username: string}) => void;
+  /** 当前选中后端 key（Modal 同值行 disabled 判定用） */
+  backendKey?: string;
+  /** 当前后端展示 label */
+  backendLabel?: string;
+  onSwitchBackend: (key: string) => void;
+  onReconfigure: () => void;
 }
 
 export function LoginScreen({
   authService,
   onLoggedIn,
+  backendKey,
+  backendLabel,
+  onSwitchBackend,
+  onReconfigure,
 }: LoginScreenProps): React.JSX.Element {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [switcherOpen, setSwitcherOpen] = useState(false);
+  const isProd = !__DEV__;
 
   const submit = async (): Promise<void> => {
     setError('');
@@ -64,6 +79,43 @@ export function LoginScreen({
       <Pressable style={styles.button} onPress={submit} disabled={busy}>
         <Text style={styles.buttonText}>{busy ? '登录中…' : '登录'}</Text>
       </Pressable>
+      {backendLabel ? <Text style={styles.hint}>当前后端：{backendLabel}</Text> : null}
+      <Pressable style={styles.linkButton} onPress={() => setSwitcherOpen(true)}>
+        <Text style={styles.linkText}>切换后端</Text>
+      </Pressable>
+      <Pressable style={styles.linkButton} onPress={onReconfigure}>
+        <Text style={styles.linkText}>重新配置</Text>
+      </Pressable>
+      <Modal visible={switcherOpen} transparent animationType="none">
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalBox}>
+            <Text style={styles.modalTitle}>选择后端</Text>
+            {KNOWN_BACKENDS.map(b => {
+              const isCurrent = b.key === backendKey;
+              return (
+                <Pressable
+                  key={b.key}
+                  style={styles.modalRow}
+                  disabled={isCurrent}
+                  testID={`switch-row-${b.key}`}
+                  onPress={() => {
+                    if (!isCurrent) {
+                      // 同值行 disabled 双保险（RNTL 不查 disabled）
+                      setSwitcherOpen(false);
+                      onSwitchBackend(b.key);
+                    }
+                  }}>
+                  <Text
+                    style={isCurrent ? styles.modalRowTextCurrent : styles.modalRowText}>
+                    {isCurrent ? '✓ ' : ''}
+                    {b.label} · {isProd ? b.prodBase : b.devBase}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 }
@@ -95,5 +147,45 @@ const styles = StyleSheet.create({
   },
   buttonText: {
     color: '#fff',
+  },
+  hint: {
+    marginTop: 12,
+    fontSize: 12,
+    color: '#888888',
+  },
+  linkButton: {
+    marginTop: 8,
+  },
+  linkText: {
+    color: '#2563eb',
+    fontSize: 14,
+  },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.45)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  modalBox: {
+    width: 280,
+    backgroundColor: '#ffffff',
+    borderRadius: 8,
+    padding: 16,
+  },
+  modalTitle: {
+    fontSize: 16,
+    fontWeight: '600',
+    marginBottom: 8,
+  },
+  modalRow: {
+    paddingVertical: 10,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: '#dddddd',
+  },
+  modalRowText: {
+    color: '#222222',
+  },
+  modalRowTextCurrent: {
+    color: '#93a4bd',
   },
 });

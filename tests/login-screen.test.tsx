@@ -8,6 +8,7 @@
 import React from 'react';
 import {fireEvent, render, waitFor} from '@testing-library/react-native';
 import App from '../App';
+import {LoginScreen} from '../src/features/auth/login-screen';
 import type {AuthService} from '../src/features/auth/auth-service';
 import {makeBackendStore} from './helpers/test-backend';
 
@@ -126,5 +127,63 @@ describe('登录屏（App 装配面）', () => {
     const message = await waitFor(() => screen.getByText(/不能为空/));
     expect(message).toBeTruthy();
     expect(auth.login).not.toHaveBeenCalled();
+  });
+});
+
+describe('后端切换器（T3）', () => {
+  interface SwitcherHarness {
+    screen: Awaited<ReturnType<typeof render>>;
+    onSwitchBackend: jest.Mock;
+    onReconfigure: jest.Mock;
+  }
+
+  async function makeSwitcherHarness(): Promise<SwitcherHarness> {
+    const onSwitchBackend = jest.fn();
+    const onReconfigure = jest.fn();
+    const screen = await render(
+      <LoginScreen
+        authService={makeAuthService()}
+        onLoggedIn={jest.fn()}
+        backendKey="aspnetcore"
+        backendLabel="ASP.NET Core"
+        onSwitchBackend={onSwitchBackend}
+        onReconfigure={onReconfigure}
+      />,
+    );
+    return {screen, onSwitchBackend, onReconfigure};
+  }
+
+  it('登录屏渲染当前后端 label + 切换后端 + 重新配置', async () => {
+    const {screen} = await makeSwitcherHarness();
+    expect(screen.getByText('当前后端：ASP.NET Core')).toBeTruthy();
+    expect(screen.getByText('切换后端')).toBeTruthy();
+    expect(screen.getByText('重新配置')).toBeTruthy();
+  });
+
+  it('tap 切换后端 → Modal 7 行 → tap Next.js 行 → onSwitchBackend("nextjs")', async () => {
+    const {screen, onSwitchBackend} = await makeSwitcherHarness();
+    await fireEvent.press(screen.getByText('切换后端'));
+    await waitFor(() => {
+      expect(screen.getByText('Next.js API · http://10.0.2.2:5201')).toBeTruthy();
+    });
+    await fireEvent.press(screen.getByText(/Next\.js API/));
+    await waitFor(() => expect(onSwitchBackend).toHaveBeenCalledWith('nextjs'));
+  });
+
+  it('同值行 disabled：press ASP.NET Core 行不触发 onSwitchBackend', async () => {
+    const {screen, onSwitchBackend} = await makeSwitcherHarness();
+    await fireEvent.press(screen.getByText('切换后端'));
+    await waitFor(() => {
+      expect(screen.getByTestId('switch-row-aspnetcore')).toBeTruthy();
+    });
+    // 用 testID 精确取 Modal 行——文本正则会同时命中「当前后端：ASP.NET Core」
+    await fireEvent.press(screen.getByTestId('switch-row-aspnetcore'));
+    expect(onSwitchBackend).not.toHaveBeenCalled();
+  });
+
+  it('重新配置 → onReconfigure 调用', async () => {
+    const {screen, onReconfigure} = await makeSwitcherHarness();
+    await fireEvent.press(screen.getByText('重新配置'));
+    await waitFor(() => expect(onReconfigure).toHaveBeenCalledTimes(1));
   });
 });
