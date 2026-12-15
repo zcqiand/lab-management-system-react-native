@@ -9,6 +9,8 @@
 import React, {useEffect, useState} from 'react';
 import {Pressable, ScrollView, StyleSheet, Text, View} from 'react-native';
 import type {ReceiptService} from './receipt-service';
+import type {FlowActionInput} from './receipt-view';
+import type {FlowAction} from '../../api/endpoints/model';
 import {isReceivingStage} from '../shared/flow-status';
 
 interface ReceiptDetailScreenProps {
@@ -16,6 +18,12 @@ interface ReceiptDetailScreenProps {
   id: string;
   onEdit: () => void;
   onDeleted: () => void;
+  /** 报告流详情动作面（T7）：submitLabel=审核通过/批准，act=actReview/actApprove；
+   * 给定即渲染 提交label/退回/撤回 三按钮（三动作统一端点）。 */
+  reportAction?: {
+    submitLabel: string;
+    act: (input: FlowActionInput) => Promise<unknown>;
+  };
 }
 
 type Receipt = Awaited<ReturnType<ReceiptService['getReceipt']>>;
@@ -48,6 +56,7 @@ export function ReceiptDetailScreen({
   id,
   onEdit,
   onDeleted,
+  reportAction,
 }: ReceiptDetailScreenProps): React.JSX.Element {
   const [aggregate, setAggregate] = useState<{
     receipt: Receipt;
@@ -102,6 +111,20 @@ export function ReceiptDetailScreen({
     }
   };
 
+  // 报告流动作面（T7）：三动作统一走注入的 act（actReview/actApprove），动作后回读
+  const handleReportAct = async (action: FlowAction): Promise<void> => {
+    if (!reportAction) {
+      return;
+    }
+    try {
+      await reportAction.act({ids: [id], action});
+      const agg = await getDetailAggregate(service, id);
+      setAggregate(agg);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    }
+  };
+
   const canEdit = aggregate !== null && isReceivingStage(aggregate.receipt.flowStatus);
 
   return (
@@ -133,7 +156,27 @@ export function ReceiptDetailScreen({
             ) : null}
           </View>
 
-          {canEdit ? (
+          {reportAction ? (
+            <View style={styles.actionBar}>
+              <Pressable
+                style={styles.actButton}
+                onPress={() => handleReportAct('submit')}>
+                <Text style={styles.actButtonText}>{reportAction.submitLabel}</Text>
+              </Pressable>
+              <Pressable
+                style={styles.editButton}
+                onPress={() => handleReportAct('return')}>
+                <Text style={styles.actButtonText}>退回</Text>
+              </Pressable>
+              <Pressable
+                style={styles.deleteButton}
+                onPress={() => handleReportAct('withdraw')}>
+                <Text style={styles.actButtonText}>撤回</Text>
+              </Pressable>
+            </View>
+          ) : null}
+
+          {!reportAction && canEdit ? (
             <>
               <View style={styles.actionBar}>
                 <Pressable style={styles.actButton} onPress={() => handleAct('submit')}>

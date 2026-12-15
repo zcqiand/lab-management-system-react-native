@@ -18,6 +18,14 @@ import {ReceiptDetailScreen} from './src/features/receipts/receipt-detail-screen
 import {ReceiptFormScreen} from './src/features/receipts/receipt-form-screen';
 import {AssignQueueScreen} from './src/features/assign/assign-queue-screen';
 import {AssignSheet} from './src/features/assign/assign-sheet';
+import {
+  createReportFlowService,
+  type ReportFlowService,
+} from './src/features/report-flow/report-flow-service';
+import {
+  ReportQueueScreen,
+  type ReportPhaseKey,
+} from './src/features/report-flow/report-queue-screen';
 import type {SampleReceipt} from './src/api/endpoints/model';
 import {
   createReceiptService,
@@ -34,6 +42,8 @@ interface AppProps {
   session?: Session;
   /** 测试注入口：缺省装配真实 ReceiptService（T5 接样三屏路由） */
   receiptService?: ReceiptService;
+  /** 测试注入口：缺省装配真实 ReportFlowService（T7 报告队列路由） */
+  reportService?: ReportFlowService;
 }
 
 /** 工作台子路由：null=工作台本体；receipts 三态=list/detail/form（T5 起）。 */
@@ -51,10 +61,12 @@ function App({
   backendStore,
   session: sessionProp,
   receiptService,
+  reportService,
 }: AppProps): React.JSX.Element {
   const [session] = useState(() => sessionProp ?? createSession());
   const [auth] = useState(() => authService ?? createAuthService({session}));
   const [receipts] = useState(() => receiptService ?? createReceiptService({session}));
+  const [reports] = useState(() => reportService ?? createReportFlowService({session}));
   const [store] = useState(
     () => backendStore ?? new BackendStore(createAsyncStorageAdapter()),
   );
@@ -70,6 +82,11 @@ function App({
   /** 分配弹层目标（T6）：null=队列本体；保存后 bump 计数驱动队列重查 */
   const [assignTarget, setAssignTarget] = useState<SampleReceipt | null>(null);
   const [assignRefresh, setAssignRefresh] = useState(0);
+  /** 报告详情路由（T7）：phase 决定动作面（actReview/actApprove） */
+  const [reportDetail, setReportDetail] = useState<{
+    phase: ReportPhaseKey;
+    id: string;
+  } | null>(null);
 
   useEffect(() => {
     let alive = true;
@@ -99,6 +116,7 @@ function App({
     setRoute(null);
     setReceiptRoute(null);
     setAssignTarget(null);
+    setReportDetail(null);
   };
 
   const handleSwitchBackend = async (key: string): Promise<void> => {
@@ -110,6 +128,7 @@ function App({
     setRoute(null);
     setReceiptRoute(null);
     setAssignTarget(null);
+    setReportDetail(null);
   };
 
   const handleReconfigure = (): void => {
@@ -134,6 +153,7 @@ function App({
       setRoute(null);
       setReceiptRoute(null);
       setAssignTarget(null);
+      setReportDetail(null);
     }
   };
 
@@ -220,8 +240,28 @@ function App({
             />
           ) : null}
         </>
+      ) : (route === 'review' || route === 'approval') && !reportDetail ? (
+        /* T7 报告队列：pin 阶段态 + 三态过滤 chips；行进详情（动作面随 phase） */
+        <ReportQueueScreen
+          service={reports}
+          phase={route}
+          onBack={() => setRoute(null)}
+          onOpenDetail={id => setReportDetail({phase: route, id})}
+        />
+      ) : reportDetail ? (
+        /* T7 报告详情：复用 ReceiptDetailScreen，动作面 submitLabel/act 随 phase 装配 */
+        <ReceiptDetailScreen
+          service={receipts}
+          id={reportDetail.id}
+          onEdit={() => undefined}
+          onDeleted={() => setReportDetail(null)}
+          reportAction={{
+            submitLabel: reportDetail.phase === 'review' ? '审核通过' : '批准',
+            act: reportDetail.phase === 'review' ? reports.actReview : reports.actApprove,
+          }}
+        />
       ) : route ? (
-        /* T6-T7 逐屏接线占位（assign/review/approval） */
+        /* 工作台路由兜底占位（T5-T7 已全部接线，此分支理论不可达） */
         <Text>开发中…</Text>
       ) : user ? (
         <HomeScreen

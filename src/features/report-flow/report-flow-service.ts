@@ -17,11 +17,13 @@ import {
   receiptsActFlowReview,
   receiptsGetReceipt,
   receiptsGetReceiptHistory,
+  receiptsListReceipts,
 } from '../../api/endpoints/receipts/receipts';
 import type {Session} from '../../session/session';
 import type {FlowActionInput} from '../receipts/receipt-view';
 import {assembleFlowAction} from '../receipts/receipt-view';
 import {expectData} from '../shared/http';
+import type {ReceiptListEnvelope, ReceiptListParams} from '../receipts/receipt-service';
 
 export interface ReportDetailAggregate {
   receipt: SampleReceipt;
@@ -33,6 +35,8 @@ export interface ReportFlowService {
   getDetailAggregate(id: string): Promise<ReportDetailAggregate>;
   actReview(input: FlowActionInput): Promise<FlowActionResult[]>;
   actApprove(input: FlowActionInput): Promise<FlowActionResult[]>;
+  /** 队列消费（T7）：报告两 phase 队列同缝（含 filter 三态透传） */
+  listReceipts(params?: ReceiptListParams): Promise<ReceiptListEnvelope>;
 }
 
 export function createReportFlowService({
@@ -69,6 +73,14 @@ export function createReportFlowService({
 
   return {
     getDetail,
+
+    async listReceipts(params) {
+      return expectData<ReceiptListEnvelope>(
+        await receiptsListReceipts(params, headers()),
+        200,
+        '报告队列列表失败',
+      );
+    },
 
     async getDetailAggregate(id) {
       const [receipt, history] = await Promise.all([

@@ -62,6 +62,8 @@ export interface ReceiptListParams {
   keyword?: string;
   contractId?: string;
   flowStatus?: FlowStatus;
+  /** 三态过滤（not_yet/submitted；全部=不传——android ReceiptFilter.queryValue 同构） */
+  filter?: string;
 }
 
 export function createReceiptService({session}: {session: Session}): ReceiptService {
