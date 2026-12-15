@@ -3,7 +3,7 @@
  */
 
 import React, {useEffect, useState} from 'react';
-import {SafeAreaView, StatusBar, StyleSheet, Text} from 'react-native';
+import {StatusBar, StyleSheet, Text, View} from 'react-native';
 import {createSession, type Session} from './src/session/session';
 import {createAuthService, type AuthService} from './src/features/auth/auth-service';
 import {LoginScreen} from './src/features/auth/login-screen';
@@ -185,7 +185,7 @@ function App({
     route === 'receipts' ? receiptRoute ?? {screen: 'list'} : null;
 
   return (
-    <SafeAreaView style={styles.root}>
+    <View style={styles.root}>
       <StatusBar barStyle="dark-content" />
       {phase === 'hydrating' ? (
         <Text>加载中…</Text>
@@ -297,13 +297,16 @@ function App({
           onSwitchTenant={handleSwitchTenant}
         />
       ) : null}
-    </SafeAreaView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   root: {
     flex: 1,
+    // SafeAreaView（react-native 内建）已弃用退役为 View：edge-to-edge 下它本就不生效
+    // （T8 实付指纹），状态条避让由下方 paddingTop 手工承担，行为等价（2026-12-15，
+    // saas-identity-platform-react-native 5921cc8 同形状回放）。
     // justifyContent 留给 hydrating 单 Text 居中；flex:1 屏根填满后 centering 不生效。
     justifyContent: 'center',
     // 禁 alignItems:'center'（T8 实付指纹）：center 会把 flex:1 屏根压成内容宽窄柱
