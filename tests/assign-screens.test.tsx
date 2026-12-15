@@ -6,6 +6,7 @@
  * 业务交互用例挂 fnTest（M03.F02 行）；装配/渲染壳不挂（1.A⑯ 先例）。
  */
 import React from 'react';
+import {StyleSheet} from 'react-native';
 import {fireEvent, render, waitFor} from '@testing-library/react-native';
 import {describe, expect, it} from '@jest/globals';
 import {fnTest} from './fn';
@@ -284,5 +285,23 @@ describe('App 任务分配路由（T6 装配面，不挂 fn-ID）', () => {
       expect(screen.getByText('未安排 · 分配中')).toBeTruthy(); // 队列行
     });
     expect(service.listReceipts).toHaveBeenCalledWith({flowStatus: 'task_assignment'});
+  });
+});
+
+describe('安排弹层布局（android fillMaxWidth 正典对齐，T8 用户实测「界面没有铺全」）', () => {
+  it('弹层箱体不钉宽（android fillMaxWidth 同构）', async () => {
+    const service = makeService();
+    const screen = await render(
+      <AssignSheet
+        service={service}
+        receipt={makeAssigneeReceipt()}
+        onSave={jest.fn()}
+        onCancel={jest.fn()}
+        onSubmit={jest.fn()}
+      />,
+    );
+    const title = screen.getByText('安排检测');
+    const boxStyle = StyleSheet.flatten(title.parent!.props.style);
+    expect(boxStyle.width).toBeUndefined();
   });
 });

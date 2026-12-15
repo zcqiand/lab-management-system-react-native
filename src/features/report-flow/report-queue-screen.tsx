@@ -90,6 +90,7 @@ export function ReportQueueScreen({
         <Text style={styles.title}>{meta.title}</Text>
       </View>
 
+      {/* 三态过滤 chips = L5 UI 入口锚（// @entry M03.F05.I04 // @entry M03.F06.I04） */}
       <View style={styles.chipRow}>
         {(
           [

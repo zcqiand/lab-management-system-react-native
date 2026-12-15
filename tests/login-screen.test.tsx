@@ -6,6 +6,7 @@
  * RNTL v14：render/fireEvent 全 async（React 19 并发根），一律 await。
  */
 import React from 'react';
+import {StyleSheet} from 'react-native';
 import {fireEvent, render, waitFor} from '@testing-library/react-native';
 import App from '../App';
 import {LoginScreen} from '../src/features/auth/login-screen';
@@ -185,5 +186,41 @@ describe('后端切换器（T3）', () => {
     const {screen, onReconfigure} = await makeSwitcherHarness();
     await fireEvent.press(screen.getByText('重新配置'));
     await waitFor(() => expect(onReconfigure).toHaveBeenCalledTimes(1));
+  });
+});
+
+describe('登录屏布局（android 正典对齐：fillMaxWidth + 24dp，T8 用户实测「界面没有铺全」）', () => {
+  it('输入框不钉宽（android fillMaxWidth 同构）', async () => {
+    const screen = await render(
+      <LoginScreen
+        authService={makeAuthService()}
+        onLoggedIn={() => undefined}
+        backendKey="aspnetcore"
+        backendLabel="ASP.NET Core"
+        onSwitchBackend={() => undefined}
+        onReconfigure={() => undefined}
+      />,
+    );
+    const inputStyle = StyleSheet.flatten(
+      screen.getByPlaceholderText('用户名').props.style,
+    );
+    expect(inputStyle.width).toBeUndefined();
+  });
+
+  it('屏根无 alignItems center 挤压（App 根同款指纹），横向 24dp 内边距', async () => {
+    const screen = await render(
+      <LoginScreen
+        authService={makeAuthService()}
+        onLoggedIn={() => undefined}
+        backendKey="aspnetcore"
+        backendLabel="ASP.NET Core"
+        onSwitchBackend={() => undefined}
+        onReconfigure={() => undefined}
+      />,
+    );
+    const hint = screen.getByText('当前后端：ASP.NET Core');
+    const rootStyle = StyleSheet.flatten(hint.parent!.props.style);
+    expect(rootStyle.alignItems).not.toBe('center');
+    expect(rootStyle.paddingHorizontal).toBe(24);
   });
 });

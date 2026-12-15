@@ -121,13 +121,15 @@ export function LoginScreen({
 }
 
 const styles = StyleSheet.create({
+  // 布局正典 = android MainActivity LoginScreen：Column(fillMaxSize + 24dp, Center)，
+  // 输入框 fillMaxWidth——屏根禁 alignItems:'center'（T8 用户实测「界面没有铺全」：
+  // App 根同款挤压指纹，输入框钉宽 240dp 是转录走样）。
   root: {
     flex: 1,
-    alignItems: 'center',
     justifyContent: 'center',
+    paddingHorizontal: 24,
   },
   input: {
-    width: 240,
     borderWidth: 1,
     borderColor: '#999',
     borderRadius: 4,

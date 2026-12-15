@@ -4,6 +4,18 @@
 
 ## [Unreleased]
 
+- fix: **登录屏/安排弹层没铺满手机屏（2026-12-15，用户真机实测修复波）**——
+  转录走样第二波（App 根同族挤压指纹藏在屏内）：① LoginScreen 屏根
+  `alignItems:'center'` + 输入框钉宽 240dp → 去 center、去钉宽，改
+  `paddingHorizontal: 24`（android 正典 MainActivity LoginScreen=
+  fillMaxSize+24dp+fillMaxWidth，登录按钮同款 fillMaxWidth，通栏形状逐字对齐）；
+  ② AssignSheet 箱体钉宽 300dp → 通栏拉伸（overlay alignItems stretch + 24dp，
+  android AssignmentScreens 全 fillMaxWidth 同构）。TDD 三红（input width 240 /
+  root center / box width 300）→绿，+3 布局正典测试，jest 213/213，门 L0-L5 全绿。
+  副付：GA 翻转触发 L5 新硬门「已上线但无 UI 入口」——报告队列三态 chips 补
+  `// @entry` 锚（report-queue-screen.tsx，一锚一 ID，双 ID 须两枚注释）。
+  截图前后对比 `_work/t8-screen-{current,after-fix}.png`。
+
 - feat: **T8 收链——Maestro 双流真航 + 两个真 UX 缺陷修复 + GA 翻转（2026-12-15，REQ-2026-045 收官）**——
   ① `maestro/login-smoke.yaml` 更新（15 步：配置屏选后端→登录链→工作台→登出回环）+
   `maestro/feature-smoke.yaml` 新建（31 步：登录后四功能入口逐屏进入/返回→登出回环），

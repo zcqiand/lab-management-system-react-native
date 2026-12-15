@@ -117,14 +117,16 @@ export function AssignSheet({
 }
 
 const styles = StyleSheet.create({
+  // 弹层正典 = android AssignmentScreens：fillMaxWidth + 24dp——箱体通栏拉伸，
+  // 禁钉宽 300dp（T8 用户实测「界面没有铺全」同族走样）。
   overlay: {
     flex: 1,
     backgroundColor: 'rgba(0,0,0,0.45)',
-    alignItems: 'center',
+    alignItems: 'stretch',
     justifyContent: 'center',
+    paddingHorizontal: 24,
   },
   box: {
-    width: 300,
     backgroundColor: '#ffffff',
     borderRadius: 8,
     padding: 16,
