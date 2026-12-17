@@ -1,40 +1,19 @@
 {
   "schema": 1,
   "approved": false,
-  "base_sha": "90b094359ad735d3",
-  "summary": "REQ-2026-044 批② 树镜像 descope——M06 F01-F10 + M04 F06-F09 6 行翻已废弃（ADR-0061 人裁凭证，sibling 同步批）",
+  "base_sha": "2852827954ab71a8",
+  "mirror": true,
+  "summary": "REQ-2026-045 T-8 收链 GA 翻转第二行（首枚一次性令牌已耗于 M03.F05.I04，本提案补 M03.F06.I04）",
   "changes": [
     {
-      "id": "M06.F08.I01",
-      "action": "废弃",
-      "reason": "REQ-2026-044 批② 树镜像 descope（ADR-0061 人裁凭证）"
-    },
-    {
-      "id": "M06.F08.I02",
-      "action": "废弃",
-      "reason": "REQ-2026-044 批② 树镜像 descope（ADR-0061 人裁凭证）"
-    },
-    {
-      "id": "M06.F08.I03",
-      "action": "废弃",
-      "reason": "REQ-2026-044 批② 树镜像 descope（ADR-0061 人裁凭证）"
-    },
-    {
-      "id": "M06.F08.I04",
-      "action": "废弃",
-      "reason": "REQ-2026-044 批② 树镜像 descope（ADR-0061 人裁凭证）"
-    },
-    {
-      "id": "M06.F08.I05",
-      "action": "废弃",
-      "reason": "REQ-2026-044 批② 树镜像 descope（ADR-0061 人裁凭证）"
-    },
-    {
-      "id": "M06.F08.I06",
-      "action": "废弃",
-      "reason": "REQ-2026-044 批② 树镜像 descope（ADR-0061 人裁凭证）"
+      "id": "M03.F06.I04",
+      "action": "变更",
+      "name": "报告批准三态过滤器（React Native 消费面）",
+      "reason": "REQ-2026-045 T-7/T-8：报告批准队列 chips（全部=不传 filter / not_yet / submitted）落地并经真机 Maestro feature-smoke 验证；REQ 验收记录人工验收通过（suite gate L0-L5 全绿 + jest 210/210 + 双 Maestro 流 exit 0），GA 翻转 开发中→已上线（免批类③镜像 GA 翻转凭 REQ 验收记录）"
     }
   ],
-  "sync_files": [],
-  "applied_at": "2026-12-14T14:02:57+0800"
+  "sync_files": [
+    "docs/requirements/REQ-2026-045-rn-android-parity-features.md"
+  ],
+  "applied_at": "2026-12-15T10:29:41+0800"
 }
