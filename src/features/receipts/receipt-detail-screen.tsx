@@ -12,6 +12,8 @@ import type {ReceiptService} from './receipt-service';
 import type {FlowActionInput} from './receipt-view';
 import type {FlowAction, ReceiptResult} from '../../api/endpoints/model';
 import {flowStageLabel, isReceivingStage} from '../shared/flow-status';
+import {dictVerdict} from '../../i18n/dict-verdict';
+import {useI18n} from '../../i18n/provider';
 
 interface ReceiptDetailScreenProps {
   service: ReceiptService;
@@ -53,15 +55,14 @@ function DetailRow({label, value}: {label: string; value?: string}): React.JSX.E
   );
 }
 
-/** 检测结果中文标签（android resultLabel 逐字同源：pass→合格 / fail→不合格 / 缺席 —）。 */
-function resultLabel(result?: ReceiptResult): string {
-  if (result === 'pass') {
-    return '合格';
+/** 检测结果标签（android resultLabel 同构：pass→verdict.pass / fail→verdict.fail，
+ * refdata-i18n Task 12 经 dictVerdict 六语化；缺席 —）。 */
+function resultLabel(result: ReceiptResult | undefined, locale: string): string {
+  if (result === undefined || result === null) {
+    return '—';
   }
-  if (result === 'fail') {
-    return '不合格';
-  }
-  return '—';
+  const label = dictVerdict(result, locale);
+  return label === '' ? '—' : label;
 }
 
 export function ReceiptDetailScreen({
@@ -72,6 +73,7 @@ export function ReceiptDetailScreen({
   onDeleted,
   reportAction,
 }: ReceiptDetailScreenProps): React.JSX.Element {
+  const {locale} = useI18n();
   const [aggregate, setAggregate] = useState<{
     receipt: Receipt;
     history: History;
@@ -188,7 +190,10 @@ export function ReceiptDetailScreen({
               label="当前环节"
               value={flowStageLabel(aggregate.receipt.flowStatus)}
             />
-            <DetailRow label="检测结果" value={resultLabel(aggregate.receipt.result)} />
+            <DetailRow
+              label="检测结果"
+              value={resultLabel(aggregate.receipt.result, locale)}
+            />
             <DetailRow label="检测负责人" value={aggregate.receipt.assigneeName} />
             <DetailRow label="计划检测日期" value={aggregate.receipt.plannedTestDate} />
             <DetailRow label="报告编号" value={aggregate.receipt.reportCode} />
