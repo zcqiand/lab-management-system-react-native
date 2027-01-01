@@ -4,6 +4,17 @@
 
 ## [Unreleased]
 
+- **shared 5.147 分页 @doc 校准镜像（2027-01-01，shared 0888649）**：gen-shared regen
+  生成物（op/model 描述注释面漂移，纯描述零线格式）；shared 侧通用 `Page<T>` 中性化 +
+  切片域 8 op 语义落定见 shared CHANGELOG 正典条。
+
+
+- feat(i18n): **②UI 字典 dictVerdict——verdict 闭集枚举映射与接样详情接线（2026-12-30，refdata-i18n Task 12，镜像 react 正典 1205ce0）**——`src/i18n/dict-verdict.ts`（`dictVerdict(value, locale)` 闭集映射，**RN 双形态输入**：API 枚举 pass/fail（RN 消费形态）+ zh 字面 合格/符合/不合格/不符合（web 仓同构形态），未知值原样回退不抛错）+ messages 六表增 `verdict.pass`/`verdict.fail` 两键。接线唯一判定展示面：`receipt-detail-screen` `resultLabel(result, locale)` 经 dictVerdict 六语化（原 pass→合格/fail→不合格 zh 硬编码退役；useI18n 取 locale；缺席仍 —）。TDD：`tests/i18n/dict-verdict.test.ts` 3 例 9 断言（cp 形写测试不触发 guard 自动入红 → 手动 `phase.py --to red` → gate L4 红证 Cannot find module → 出红区 → 实现 3/3 绿 + i18n/pick-i18n 回归 19/19）。门 L0-L5 exit 0（修复 1 轮=Prettier）。**注**：本条随六语登录批在途件收口同 commit 落账（本批 commit 不含 CHANGELOG，5187aef 先例）。兄弟仓同步清单：react/vue/angular/nextjs 本批收官（Task 12 五前端满格）。
+
+- feat(i18n): **参考数据五语消费内核 pickI18n（2026-12-29，refdata-i18n Task 9 P1b，正典=nextjs/react/vue/angular 同签名）**——`src/i18n/pick-i18n.ts`（`pickI18n(value, i18n, locale) -> i18n?.[locale] ?? value ?? ''`；三铁律=不跨语言回退/zh-CN 永走基列/可空全兼容）+ `tests/i18n/pick-i18n.test.ts` 8 例契约钉面（红证 Cannot find module → 实现 → 8/8 绿）。Step 3/3b N/A：13 域无参考数据展示屏（wiring-inventory 在案），全消费点随 Phase 2+ 屏面接入。全门 L0-L5 exit 0（147 条目引用完整）。**注**：本条与六语登录批条目同工作区在途，随该批收口同 commit 落账（5187aef 先例：在途件不混批 commit）。
+
+- feat(i18n): **六语登录镜像波（2026-12-26，TDD red-first，全门 L0-L5 exit 0）**——同批用户需求「saas+lab 案例仓增加英/日/简/繁/德/西六语，登录时选语言并确保界面不变形」（方案 A：Phase 1 只译 UI chrome，数据库/测试数据/后端契约零改动，CT 无需同步；Phase 2 参考数据 code→label 映射挂账）。实现：零依赖 TS i18n 内核 `src/i18n/{messages,locale-store,provider,language-switcher}`（zh-CN 默认 + zh-TW/en/ja/de/es；`translate` 占位符替换 + 未知 key 回退；`lab.locale` 落既有 KeyValueStorage/AsyncStorage 复用、不新增 lock 外库；I18nProvider 启动 hydrate + 切换写入，非法存储值自愈、select 非法 fail-fast）+ 登录屏底部 `LanguageSwitcher`（Modal 六语原生名，testID `language-switcher`/`locale-row-<code>`，文本 `numberOfLines=1` 防长文案撑破）；登录屏占位符/按钮/当前后端/切换后端/重新配置/后端 Modal 全量 t() 化；配置屏标题/保存/选项 t() 化；App 加载文案 t() 化；未包 Provider 的组件直渲缺省 zh-CN 保持既有断言不变。测试：`tests/i18n/i18n.test.ts` 8 例 + `tests/i18n/login-i18n.test.tsx` 6 例（共 14 例，含六语逐一切换、持久化回读、后端 Modal 六语化、配置页 en）；全量 gate L0-L5 exit 0（141 功能条目引用完整，软告警 60 既有基线）。兄弟仓同步清单：Web 八仓（nextjs/react/vue/angular × saas+lab）+ Flutter 两仓先行收官；saas-react-native 同批收官；跨仓共享 i18n SSOT 升格 shared 需人批；Phase 2 参考数据翻译挂账。
+
 - feat: **批量操作转录（2026-12-15，REQ-2026-045 挂账批 A——android 队列批量动作批对齐）**——
   共享 `src/features/shared/batch-act-section.tsx`（android ReceiptsActSection +
   ReceiptsActBar + BatchActReasonDialog 逐字转录）：逐动作按钮（BatchAction(action,label,
