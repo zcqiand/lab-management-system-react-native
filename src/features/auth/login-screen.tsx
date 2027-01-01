@@ -11,6 +11,8 @@ import React, {useState} from 'react';
 import {Modal, Pressable, StyleSheet, Text, TextInput, View} from 'react-native';
 import {assembleLoginRequest} from './login-form';
 import {KNOWN_BACKENDS} from '../../config/backend-registry';
+import {LanguageSwitcher} from '../../i18n/language-switcher';
+import {useI18n} from '../../i18n/provider';
 import type {AuthService} from './auth-service';
 
 interface LoginScreenProps {
@@ -32,6 +34,7 @@ export function LoginScreen({
   onSwitchBackend,
   onReconfigure,
 }: LoginScreenProps): React.JSX.Element {
+  const {t} = useI18n();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -63,23 +66,29 @@ export function LoginScreen({
     <View style={styles.root}>
       <TextInput
         style={styles.input}
-        placeholder="用户名"
+        placeholder={t('login.username')}
         value={username}
         onChangeText={setUsername}
         autoCapitalize="none"
       />
       <TextInput
         style={styles.input}
-        placeholder="密码"
+        placeholder={t('login.password')}
         value={password}
         onChangeText={setPassword}
         secureTextEntry
       />
       {error ? <Text style={styles.error}>{error}</Text> : null}
       <Pressable style={styles.button} onPress={submit} disabled={busy}>
-        <Text style={styles.buttonText}>{busy ? '登录中…' : '登录'}</Text>
+        <Text style={styles.buttonText}>
+          {busy ? t('login.submitting') : t('login.submit')}
+        </Text>
       </Pressable>
-      {backendLabel ? <Text style={styles.hint}>当前后端：{backendLabel}</Text> : null}
+      {backendLabel ? (
+        <Text style={styles.hint}>
+          {t('login.backend.current', {label: backendLabel})}
+        </Text>
+      ) : null}
       <Pressable
         style={styles.linkButton}
         onPress={() => {
@@ -88,7 +97,7 @@ export function LoginScreen({
           }
           setSwitcherOpen(true);
         }}>
-        <Text style={styles.linkText}>切换后端</Text>
+        <Text style={styles.linkText}>{t('login.backend.switch')}</Text>
       </Pressable>
       <Pressable
         style={styles.linkButton}
@@ -98,12 +107,13 @@ export function LoginScreen({
           }
           onReconfigure();
         }}>
-        <Text style={styles.linkText}>重新配置</Text>
+        <Text style={styles.linkText}>{t('login.reconfigure')}</Text>
       </Pressable>
+      <LanguageSwitcher />
       <Modal visible={switcherOpen} transparent animationType="none">
         <View style={styles.modalOverlay}>
           <View style={styles.modalBox}>
-            <Text style={styles.modalTitle}>选择后端</Text>
+            <Text style={styles.modalTitle}>{t('login.backend.pickerTitle')}</Text>
             {KNOWN_BACKENDS.map(b => {
               const isCurrent = b.key === backendKey;
               return (
@@ -121,9 +131,17 @@ export function LoginScreen({
                     }
                   }}>
                   <Text
-                    style={isCurrent ? styles.modalRowTextCurrent : styles.modalRowText}>
-                    {isCurrent ? '✓ ' : ''}
-                    {b.label} · {isProd ? b.prodBase : b.devBase}
+                    style={isCurrent ? styles.modalRowTextCurrent : styles.modalRowText}
+                    numberOfLines={1}>
+                    {isCurrent
+                      ? t('login.backend.optionCurrent', {
+                          label: b.label,
+                          baseUrl: isProd ? b.prodBase : b.devBase,
+                        })
+                      : t('login.backend.option', {
+                          label: b.label,
+                          baseUrl: isProd ? b.prodBase : b.devBase,
+                        })}
                   </Text>
                 </Pressable>
               );

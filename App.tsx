@@ -32,6 +32,8 @@ import {
   type ReceiptService,
 } from './src/features/receipts/receipt-service';
 import type {CurrentUser, MyTenant} from './src/api/endpoints/model';
+import {I18nProvider, useI18n} from './src/i18n/provider';
+import {LocaleStore} from './src/i18n/locale-store';
 
 interface AppProps {
   /** 测试注入口：缺省装配真实 session + orval client 链（composition root 不堆业务） */
@@ -44,6 +46,8 @@ interface AppProps {
   receiptService?: ReceiptService;
   /** 测试注入口：缺省装配真实 ReportFlowService（T7 报告队列路由） */
   reportService?: ReportFlowService;
+  /** 测试注入口：缺省 AsyncStorage 持久化界面语言 store（六语登录镜像波） */
+  localeStore?: LocaleStore;
 }
 
 /** 工作台子路由：null=工作台本体；receipts 三态=list/detail/form（T5 起）。 */
@@ -52,17 +56,29 @@ interface ReceiptRoute {
   detailId?: string;
 }
 
-// composition root：会话/认证/后端配置装配 + 四态路由渲染。业务组件归 src/ 分层。
+// composition root：会话/认证/后端配置/界面语言装配 + 四态路由渲染。业务组件归 src/ 分层。
 // 四态 = hydrating / unconfigured / login / home（spec builder check 裁定）。
 // 锚文本（Maestro T8 依赖）：加载中… / 配置 / 保存 / 用户名 / 密码 / 登录 / 登出 /
 // 登出中…；home 锚归 HomeScreen（实验室管理/接样列表/…，T4 起）。
-function App({
+function App(props: AppProps): React.JSX.Element {
+  const [localeStore] = useState(
+    () => props.localeStore ?? new LocaleStore(createAsyncStorageAdapter()),
+  );
+  return (
+    <I18nProvider store={localeStore}>
+      <AppContent {...props} />
+    </I18nProvider>
+  );
+}
+
+function AppContent({
   authService,
   backendStore,
   session: sessionProp,
   receiptService,
   reportService,
 }: AppProps): React.JSX.Element {
+  const {t} = useI18n();
   const [session] = useState(() => sessionProp ?? createSession());
   const [auth] = useState(() => authService ?? createAuthService({session}));
   const [receipts] = useState(() => receiptService ?? createReceiptService({session}));
@@ -188,7 +204,7 @@ function App({
     <View style={styles.root}>
       <StatusBar barStyle="dark-content" />
       {phase === 'hydrating' ? (
-        <Text>加载中…</Text>
+        <Text>{t('app.loading')}</Text>
       ) : phase === 'unconfigured' ? (
         <ConfigScreen backends={KNOWN_BACKENDS} onSave={handleSaveConfig} />
       ) : phase === 'login' ? (

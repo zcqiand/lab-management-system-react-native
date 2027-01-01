@@ -7,6 +7,7 @@
 import React, {useState} from 'react';
 import {Pressable, StyleSheet, Text, View} from 'react-native';
 import type {BackendEntry} from '../../config/backend-registry';
+import {useI18n} from '../../i18n/provider';
 
 interface ConfigScreenProps {
   backends: readonly BackendEntry[];
@@ -19,21 +20,29 @@ export function ConfigScreen({
   selectedKey,
   onSave,
 }: ConfigScreenProps): React.JSX.Element {
+  const {t} = useI18n();
   const [picked, setPicked] = useState<string | undefined>(selectedKey);
   const isProd = !__DEV__;
 
   return (
     <View style={styles.box}>
-      <Text style={styles.title}>配置</Text>
+      <Text style={styles.title}>{t('config.title')}</Text>
       {backends.map(b => (
         <Pressable
           key={b.key}
           style={styles.row}
           onPress={() => setPicked(b.key)}
           testID={`backend-row-${b.key}`}>
-          <Text>
-            {picked === b.key ? '✓ ' : ''}
-            {b.label} · {isProd ? b.prodBase : b.devBase}
+          <Text numberOfLines={1}>
+            {picked === b.key
+              ? t('login.backend.optionCurrent', {
+                  label: b.label,
+                  baseUrl: isProd ? b.prodBase : b.devBase,
+                })
+              : t('login.backend.option', {
+                  label: b.label,
+                  baseUrl: isProd ? b.prodBase : b.devBase,
+                })}
           </Text>
         </Pressable>
       ))}
@@ -45,7 +54,9 @@ export function ConfigScreen({
             onSave(picked); // 未选中禁用兜底由 disabled+if 双保险（RNTL 不查 disabled）
           }
         }}>
-        <Text style={picked ? styles.saveText : styles.saveTextDisabled}>保存</Text>
+        <Text style={picked ? styles.saveText : styles.saveTextDisabled}>
+          {t('config.save')}
+        </Text>
       </Pressable>
     </View>
   );
