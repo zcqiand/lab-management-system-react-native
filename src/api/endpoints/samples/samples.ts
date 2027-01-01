@@ -59,7 +59,7 @@ export type HTTPStatusCodes =
   | HTTPStatusCode5xx;
 
 /**
- * 分页：当前实现仅回显不切片，参照实现返回全量，无分页语义（pageSize 同）。
+ * 分页 1 基切片：page 缺省 1，pageSize 缺省 20，返回对应页 items 与 total。
  */
 export type samplesListSamplesResponse200 = {
   data: SamplesListSamples200;

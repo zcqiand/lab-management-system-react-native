@@ -67,7 +67,7 @@ export type HTTPStatusCodes =
   | HTTPStatusCode5xx;
 
 /**
- * 分页：当前实现仅回显不切片，参照实现返回全量，无分页语义（pageSize 同）。
+ * 分页 1 基切片：page 缺省 1；pageSize 缺省=total（缺省返回全量不切片），显式传入正整数才按页切片。
  */
 export type catalogListBrandsResponse200 = {
   data: CatalogListBrands200;
@@ -227,7 +227,7 @@ export const catalogDeleteBrand = async (
 };
 
 /**
- * 分页：当前实现仅回显不切片，参照实现返回全量，无分页语义（pageSize 同）。
+ * 分页 1 基切片：page 缺省 1；pageSize 缺省=total（缺省返回全量不切片），显式传入正整数才按页切片。
  */
 export type catalogListGradesResponse200 = {
   data: CatalogListGrades200;
@@ -387,7 +387,7 @@ export const catalogDeleteGrade = async (
 };
 
 /**
- * 分页：当前实现仅回显不切片，参照实现返回全量，无分页语义（pageSize 同）。
+ * 分页 1 基切片：page 缺省 1；pageSize 缺省=total（缺省返回全量不切片），显式传入正整数才按页切片。
  */
 export type catalogListModelsResponse200 = {
   data: CatalogListModels200;
@@ -547,7 +547,7 @@ export const catalogDeleteModel = async (
 };
 
 /**
- * 分页：当前实现仅回显不切片，参照实现返回全量，无分页语义（pageSize 同）。
+ * 分页 1 基切片：page 缺省 1；pageSize 缺省=total（缺省返回全量不切片），显式传入正整数才按页切片。
  */
 export type catalogListSpecsResponse200 = {
   data: CatalogListSpecs200;
