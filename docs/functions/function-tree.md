@@ -65,18 +65,29 @@
 
 | 功能 ID | 功能名称 | 说明 | 状态 |
 |---|---|---|---|
-| M01.F04 | 权限管理 | RBAC/路由守卫/动态菜单（身份平台下发）消费面（REQ-2026-037 另片挂账） | 规划 |
-| M01.F05 | 认证管理 | 原生登录 / 刷新 / 登出（SSO 浏览器流不适用原生客户端，不登记） | 已上线 |
+| M01.F04 | 权限管理 | RBAC/路由守卫/动态菜单（身份平台下发）消费面（REQ-2026-037 另片挂账；2026-12-28 人裁随 android 对齐登记） | 规划 |
+| M01.F05 | 认证管理 | 原生登录 / 刷新 / 登出 + SSO 跳转/回调（2026-12-28 裁定随 android 对齐，登记待实现） | 已上线 |
+
+### M01.F04 权限管理
+
+| 子项 ID | 名称 | 类型 | 交付 | 说明 | 状态 |
+|---|---|---|---|---|---|
+| M01.F04.I01 | 动态菜单（React Native 消费面） | 接口 | 前端+后端 | 镜像 shared BASE GET /api/auth/menus（按角色下发导航树）；登记待实现——2026-12-28 人裁 lab RN 与 android 对齐 | 规划 |
+| M01.F04.I02 | 权限集（React Native 消费面） | 接口 | 前端+后端 | 镜像 shared BASE GET /api/auth/permissions（RBAC 权限串列表）；登记待实现——2026-12-28 人裁 lab RN 与 android 对齐 | 规划 |
+| M01.F04.I03 | 路由守卫（未登录/无权限拦截）（React Native 消费面） | 标签页 | 前端+后端 | 镜像 shared BASE（react/vue 仓 useRequireAuth 产品线 anchor）；登记待实现——2026-12-28 人裁 lab RN 与 android 对齐（android 同域开发中） | 规划 |
+| M01.F04.I04 | 动态菜单（lab 侧边栏）（React Native 消费面） | 标签页 | 前端+后端 | 镜像 shared BASE（nextjs `<aside>` 实现锚）；登记待实现——2026-12-28 人裁 lab RN 与 android 对齐（android 同域开发中） | 规划 |
 
 ### M01.F05 认证管理
 
 | 子项 ID | 名称 | 类型 | 交付 | 说明 | 状态 |
 |---|---|---|---|---|---|
-| M01.F05.I06 | 原生登录（React Native 消费面） | 接口 | 前端+后端 | `authNativeLogin` 消费 POST /api/auth/native-login（saas IdP 代理，REQ-2026-023 方案 A）；入参装配 fail-fast + 非 200 清残留。测试锚 `tests/login-form.test.ts`、`tests/auth-chain.test.ts` | 已上线 |
+| M01.F05.I02 | SSO 跳转（React Native 消费面） | 接口 | 前端+后端 | 镜像 shared BASE GET /api/auth/sso/authorize（RFC 6749 §10.12 state 前端生成比对）；登记待实现——2026-12-28 人裁 lab RN 与 android 对齐（android 已上线同域），随 native 工程面/浏览器流切片落地 | 规划 |
+| M01.F05.I03 | SSO 回调（React Native 消费面） | 接口 | 前端+后端 | 镜像 shared BASE POST /api/auth/sso/callback（code 换 token + whoami/tenants + 首次按 email upsert）；登记待实现——2026-12-28 人裁 lab RN 与 android 对齐（android 已上线同域），随 native 工程面/浏览器流切片落地 | 规划 |
 | M01.F05.I04 | 刷新 token（React Native 消费面） | 接口 | 前端+后端 | `authRefresh` 消费 POST /api/auth/refresh；token 对轮换，失败清会话抛错。测试锚 `tests/auth-chain.test.ts` | 已上线 |
 | M01.F05.I05 | 登出（React Native 消费面） | 接口 | 前端+后端 | `authLogout` 消费 POST /api/auth/logout（body={token}）+ 本地全清。测试锚 `tests/auth-chain.test.ts` | 已上线 |
+| M01.F05.I06 | 原生登录（React Native 消费面） | 接口 | 前端+后端 | `authNativeLogin` 消费 POST /api/auth/native-login（saas IdP 代理，REQ-2026-023 方案 A）；入参装配 fail-fast + 非 200 清残留。测试锚 `tests/login-form.test.ts`、`tests/auth-chain.test.ts` | 已上线 |
 
-（M01.F04 权限管理已规划态登记（REQ-2026-037），消费实现随导航切片另片；登录页 UI 随 native 工程面落地另片——REQ-2026-033 §1 范围外。M01.F01/M01.F01.I01 为 init 模板占位残留，lab shared 无此 ID，本片随授权编辑删除——harmonyos 首片同先例。）
+（M01.F04 四子项与 M01.F05.I02/I03 已随 2026-12-28 人裁 lab RN 与 android 双向对齐登记规划态——实现随后续切片逐面补；原「SSO 浏览器流不适用原生客户端不登记」与「登录页 UI 另片」注记随本登记退役。M01.F01/M01.F01.I01 init 占位残留已随授权编辑删除——harmonyos 首片同先例。）
 
 ---
 
