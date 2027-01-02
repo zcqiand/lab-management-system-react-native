@@ -1,19 +1,53 @@
 {
   "schema": 1,
   "approved": false,
-  "base_sha": "2852827954ab71a8",
   "mirror": true,
-  "summary": "REQ-2026-045 T-8 收链 GA 翻转第二行（首枚一次性令牌已耗于 M03.F05.I04，本提案补 M03.F06.I04）",
+  "base_sha": "3585c32a74db9aba",
+  "summary": "镜像登记 M01.F04 权限管理四子项（I01 动态菜单 / I02 权限集 / I03 路由守卫 / I04 动态菜单 lab 侧边栏，规划）+ M01.F05 认证管理 SSO 两子项（I02 SSO 跳转 / I03 SSO 回调，规划），F05 说明同步改写——2026-12-28 人裁 lab 家族 RN 与 android 双向对齐（登记待实现；android 镜像同域行在案），BASE 权威=lab shared 树",
   "changes": [
     {
-      "id": "M03.F06.I04",
-      "action": "变更",
-      "name": "报告批准三态过滤器（React Native 消费面）",
-      "reason": "REQ-2026-045 T-7/T-8：报告批准队列 chips（全部=不传 filter / not_yet / submitted）落地并经真机 Maestro feature-smoke 验证；REQ 验收记录人工验收通过（suite gate L0-L5 全绿 + jest 210/210 + 双 Maestro 流 exit 0），GA 翻转 开发中→已上线（免批类③镜像 GA 翻转凭 REQ 验收记录）"
+      "id": "M01.F04.I01",
+      "action": "新增",
+      "name": "动态菜单",
+      "delivery": "前端+后端",
+      "reason": "REQ-2026-045（rn-android-parity-features 已验收）+ 2026-12-28 人裁 lab RN 与 android 对齐（登记待实现）"
+    },
+    {
+      "id": "M01.F04.I02",
+      "action": "新增",
+      "name": "权限集",
+      "delivery": "前端+后端",
+      "reason": "REQ-2026-045 + 2026-12-28 人裁 lab RN 与 android 对齐（登记待实现）"
+    },
+    {
+      "id": "M01.F04.I03",
+      "action": "新增",
+      "name": "路由守卫（未登录/无权限拦截）",
+      "delivery": "前端+后端",
+      "reason": "REQ-2026-045 + 2026-12-28 人裁 lab RN 与 android 对齐（android 镜像同域开发中，登记待实现）"
+    },
+    {
+      "id": "M01.F04.I04",
+      "action": "新增",
+      "name": "动态菜单（lab 侧边栏）",
+      "delivery": "前端+后端",
+      "reason": "REQ-2026-045 + 2026-12-28 人裁 lab RN 与 android 对齐（android 镜像同域开发中，登记待实现）"
+    },
+    {
+      "id": "M01.F05.I02",
+      "action": "新增",
+      "name": "SSO 跳转",
+      "delivery": "前端+后端",
+      "reason": "REQ-2026-045 + 2026-12-28 人裁 lab RN 与 android 对齐（原「SSO 浏览器流不适用原生客户端不登记」裁定随本登记翻转）"
+    },
+    {
+      "id": "M01.F05.I03",
+      "action": "新增",
+      "name": "SSO 回调",
+      "delivery": "前端+后端",
+      "reason": "REQ-2026-045 + 2026-12-28 人裁 lab RN 与 android 对齐（原「SSO 浏览器流不适用原生客户端不登记」裁定随本登记翻转）"
     }
   ],
-  "sync_files": [
-    "docs/requirements/REQ-2026-045-rn-android-parity-features.md"
-  ],
-  "applied_at": "2026-12-15T10:29:41+0800"
+  "sync_files": [],
+  "applied_at": "2026-12-28T20:47:29+0800"
 }

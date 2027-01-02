@@ -1,9 +1,12 @@
 {
   "schema": 1,
   "project": "lab-management-system RN 侧全功能同步",
-  "updated_at": "2026-12-14",
-  "current_task": "REQ-2026-044 批③ RN 直连 rules 收官（文档收官）",
+  "updated_at": "2026-12-26",
+  "current_task": "六语登录镜像波（2026-12-26）：按用户需求在 saas+lab 案例仓增加英/日/简/繁/德/西六语，登录屏选语言并持久化，保持界面不变形",
   "done": [
+    "六语登录镜像波（2026-12-26，TDD red-first，全门 L0-L5 exit 0）：src/i18n/{messages,locale-store,provider,language-switcher}（zh-CN 默认 + zh-TW/en/ja/de/es；lab.locale 复用 KeyValueStorage/AsyncStorage；translate 占位符/回退；Provider hydrate+切换写入，非法自愈、select 非法 fail-fast）",
+    "LoginScreen 底部 LanguageSwitcher（Modal 六语原生名，numberOfLines=1 防撑破）+ 占位符/按钮/当前后端/切换后端/重新配置/后端 Modal 全量 t() 化；ConfigScreen 标题/保存/选项 t() 化；App 加载文案 t() 化",
+    "测试：tests/i18n/i18n.test.ts 8 例 + tests/i18n/login-i18n.test.tsx 6 例（共 14 例，六语逐一切换/持久化回读/后端 Modal 六语化/配置页 en）；gate L0-L5 exit 0（141 条目，软告警 60 既有基线）；CHANGELOG [Unreleased] 已记 + 兄弟仓同步清单",
     "REQ-2026-044 批③ RN 直连 rules 落地（2026-12-14）：commit 链 8feb2a3（rules-dispatch SSOT + rulesApiBaseUrl fail-fast）→ 64946e7（mutator 分流接线，鉴权零改动直传）→ 480538d（orval 双源 labRules entry，regen 端点零 diff byte-identical）；gate L0-L5 exit 0（2026-12-14 在册）+ jest 14 suites / 120 tests 全绿 + trace.json 零 diff；文档收官（CHANGELOG [Unreleased] 批③条 + 本账 + shared REQ §6 批③ RN 项执行记录）",
     "批② 树镜像 descope 55 行落盘（byte-equal 验讫）",
     "REQ-2026-033（c7133ef）：登录链四 ID 首片",
@@ -18,9 +21,10 @@
     "suite 计划 §lab 表下收官注记落档（L-T8 原列 GA 翻转据先例后置，非缺账）",
     "GA 翻转批（本批，验收人签后）：REQ §5 签注「人工验收通过」+ 状态→已上线；提案 140 changes mirror 免批（token 1d38cf72，apply 盖章）+ 机械翻行 140 → L5 首跑红（unreachable_shipped 16 项硬阻断：11 按钮 + M05.F01 五视图行）→ 按 gate 处方退回 16 行开发中 → 门 L0-L5 全绿（124 GA + 16 开发中 + M01.F04 规划）。REQ §2.1 AC-4 与 §5 注记同步修正。指纹：GA 翻转 apply 只盖章不翻行（翻行人工，同 --apply 不插行在册）；已上线+无 UI 入口从软告警升硬阻断，纯消费/纯视图行翻 GA 前必先核 unreachable_shipped"
   ],
-  "next": "无挂账——REQ-2026-037 全闭环。后续候选：native 工程面另片（android/ ios/ + screen 组件 + 16 UI 行随屏翻 GA + APK 分发）；M01.F04 菜单/权限消费面另片（依赖权限下发面）",
+  "next": "无挂账——REQ-2026-037 全闭环。后续候选：native 工程面另片（android/ ios/ + screen 组件 + 16 UI 行随屏翻 GA + APK 分发）；M01.F04 菜单/权限消费面另片（依赖权限下发面）；其余 UI 栈（miniprogram/android/harmonyos/swift）六语另批；跨仓共享 i18n SSOT 升格 shared 需人批；Phase 2 参考数据翻译挂账",
   "open_questions": [
-    "native 工程面（android/ ios/ + RN renderer 组件级断言 + 登录页 UI + APK 分发 + 16 UI 行随屏翻 GA）与 M01.F04 菜单/权限消费面均另片待立项"
+    "native 工程面（android/ ios/ + RN renderer 组件级断言 + 登录页 UI + APK 分发 + 16 UI 行随屏翻 GA）与 M01.F04 菜单/权限消费面均另片待立项",
+    "六仓 i18n 内核为同构复制（各仓零依赖），是否升格为 shared 生成物需人裁"
   ],
   "dont": [
     "手绘脚本数据表/长 CJK 仍会退化——长内容一律从盘上干净字节机械派生（短 token replace），新骨架从兄弟测试文件派生",
@@ -30,6 +34,7 @@
     "回验 Bash 先 pwd——cwd 会在调用间弹回 suite 根，每条命令带 cd 绝对路径 && pwd 前缀",
     "门命令必须 npx --no -- 分隔；redcheck.py Windows 起不动 npx——红灯判定走 gate.py --only L4",
     "新文件过门前先 npx --no -- prettier --write",
-    "收官提交圈定文件清单禁 git add -A（phase.json/red.json/tree-change.json 证据文件不入库）"
+    "收官提交圈定文件清单禁 git add -A（phase.json/red.json/tree-change.json 证据文件不入库）",
+    "i18n 未包 Provider 的 LoginScreen/ConfigScreen 直渲缺省 zh-CN + noop，既有组件测试不用改；新 i18n 测试经 App localeStore 注入 memoryStorage"
   ]
 }
